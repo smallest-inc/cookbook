@@ -9,7 +9,9 @@ for _p in [Path(__file__).parent.parent / ".env", Path(__file__).parent.parent.p
         load_dotenv(_p)
         break
 
-# Target languages: translation + TTS - 15 languages supported by Lightning v3.1 Pro
+# Target languages: translation + TTS. These 15 are a subset of Lightning
+# v3.1 Pro's 31-language catalog (Pro model card). Dutch (`nl`) accepts the
+# Pro language code; voices are still chosen from the live get_voices list.
 TARGET_LANGUAGES = {
     "en": "English",
     "hi": "Hindi",
@@ -55,7 +57,8 @@ SOURCE_LANGUAGES = {
     "tl": "Filipino",
 }
 
-# Speech input: intersection of Pulse STT and Lightning v3.1 Pro TTS
+# Speech input: languages in both Pulse STT and the Lightning v3.1 Pro catalog.
+# Swedish (`sv`) is accepted on Pro; voices are filtered from the live list.
 SPEECH_LANGUAGES = {
     "en": "English",
     "hi": "Hindi",

@@ -44,7 +44,7 @@ Output is saved to `output.wav` in the current directory.
 | `VOICE_ID` | Voice to use (see [Voices](../voices/)) | `meher` |
 | `SPEED` | Playback speed (0.5 to 2.0) | `1.0` |
 | `SAMPLE_RATE` | Audio sample rate in Hz | `24000` |
-| `LANGUAGE` | Language code — Pro voices speak `en`, and Indian Pro voices also speak `hi`. Check `tags.language` on `GET /waves/v1/lightning-v3.1-pro/get_voices` | `en` |
+| `LANGUAGE` | Language code. Pro supports 31 languages plus `auto`. Use `en`, `hi` (Indian English and Hindi), or another ISO 639-1 code such as `ta` or `es` with a matching Pro voice. Omit it to default to `en` + `hi`. See the [Pro model card](https://docs.smallest.ai/model-cards/text-to-speech/lightning-v-3-1-pro) and `GET /waves/v1/lightning-v3.1-pro/get_voices` | `en` |
 | `OUTPUT_FORMAT` | Output format (`wav`, `pcm`, `mp3`, `mulaw`) | `wav` |
 
 ## API Reference

@@ -128,7 +128,9 @@ uv run text-to-speech/getting-started/python/synthesize.py "Hello from Smallest 
 
 ## Supported Languages
 
-Lightning v3.1 Pro: depends on the voice — Indian Pro voices speak `en` + `hi`; British and American Pro voices speak `en`. Query `GET /waves/v1/lightning-v3.1-pro/get_voices` and read `tags.language` for the source of truth.
+Lightning v3.1 Pro supports 31 languages plus `auto` routing. Pass `language` in the request body: `en` for UK and American English, `hi` for Indian English and Hindi with code-switching, or another ISO 639-1 code such as `ta`, `es`, `de`, or `ja` with a Pro voice for that language. If you omit `language`, the API defaults to `en` + `hi`.
+
+The [Pro model card](https://docs.smallest.ai/model-cards/text-to-speech/lightning-v-3-1-pro) lists 10 Indic, 8 Asian and Middle Eastern, and 13 European languages. Dutch (`nl`) and Swedish (`sv`) accept the language code; the published voice-count for those two is still pending. For the live catalog, query `GET /waves/v1/lightning-v3.1-pro/get_voices` and read `tags.language`.
 
 ## Output Formats
 
