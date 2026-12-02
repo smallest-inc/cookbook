@@ -29,7 +29,7 @@ LANGUAGES = {
     "english": {"code": "en", "voice": "kaitlyn"},
     "hindi":   {"code": "hi", "voice": "aarini"},
     "spanish": {"code": "es", "voice": "alejandra"},
-    "tamil":   {"code": "ta", "voice": "ankita"},
+    "tamil":   {"code": "ta", "voice": "tamilselvi"},
 }
 
 DEFAULT_LANGUAGES = list(LANGUAGES.keys())

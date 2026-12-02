@@ -24,7 +24,7 @@ const LANGUAGES = {
   english: { code: "en", voice: "kaitlyn" },
   hindi:   { code: "hi", voice: "aarini" },
   spanish: { code: "es", voice: "alejandra" },
-  tamil:   { code: "ta", voice: "ankita" },
+  tamil:   { code: "ta", voice: "tamilselvi" },
 };
 
 const DEFAULT_LANGUAGES = Object.keys(LANGUAGES);

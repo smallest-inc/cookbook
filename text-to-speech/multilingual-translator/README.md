@@ -44,7 +44,7 @@ Output files are saved to a `translations/` folder.
 | English | `en` | kaitlyn | American |
 | Hindi | `hi` | aarini | Indian |
 | Spanish | `es` | alejandra | Mexican/Latin |
-| Tamil | `ta` | ankita | Tamil |
+| Tamil | `ta` | tamilselvi | Tamil |
 
 ## API Reference
 
