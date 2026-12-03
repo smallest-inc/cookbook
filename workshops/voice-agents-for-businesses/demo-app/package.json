@@ -1,0 +1,7 @@
+{
+  "name": "goa-workshop-demo",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=18" },
+  "scripts": { "start": "node local-server.js" }
+}

@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Build your voice agent</title>
+<link rel="icon" href="smallest-mark.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root { --ink:#010101; --g600:#525252; --g500:#737373; --g300:#d4d4d4; --g200:#e5e5e5; --g100:#f5f5f5; --accent:#8e1b4f; --soft:#fde4ee; color-scheme: light; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Geist", system-ui, -apple-system, sans-serif; color: var(--ink); background: #fff; -webkit-font-smoothing: antialiased; }
+  main { max-width: 640px; margin: 0 auto; padding: 20px 16px calc(40px + env(safe-area-inset-bottom, 0px)); }
+  header { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  header img { height: 22px; }
+  h1 { font-size: 26px; line-height: 32px; margin: 8px 0 4px; letter-spacing: -0.01em; }
+  .sub { color: var(--g500); margin: 0 0 18px; font-size: 15px; line-height: 22px; }
+  fieldset { border: 1px solid var(--g200); border-radius: 12px; padding: 12px 14px 14px; margin: 0 0 12px; }
+  legend { font-weight: 600; font-size: 15px; padding: 0 4px; }
+  legend .n { display: inline-block; width: 20px; height: 20px; line-height: 20px; text-align: center; border-radius: 50%; background: var(--ink); color: #fff; font-size: 12px; margin-right: 6px; }
+  label.hint, .hint { display: block; color: var(--g500); font-size: 13px; margin: 2px 0 6px; }
+  input[type=text], textarea, select { width: 100%; font: inherit; font-size: 16px; padding: 10px 12px; border: 1px solid var(--g300); border-radius: 10px; background: #fff; color: var(--ink); }
+  textarea { min-height: 96px; resize: vertical; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border: 1px solid var(--g300); border-radius: 999px; font-size: 15px; }
+  .chip input { margin: 0; }
+  button.primary { width: 100%; border: 0; border-radius: 12px; background: var(--ink); color: #fff; font: inherit; font-size: 17px; font-weight: 600; padding: 14px; cursor: pointer; }
+  button.primary:disabled { opacity: .5; }
+  .err { color: #b42318; font-size: 14px; margin: 10px 0 0; min-height: 1em; }
+  .done { text-align: center; }
+  .orb { width: 168px; height: 168px; border-radius: 50%; border: 0; margin: 18px auto 10px; display: grid; place-items: center; cursor: pointer;
+         background: radial-gradient(circle at 35% 30%, #c2417a, var(--accent) 60%, #4c0b29); color: #fff; font: inherit; font-size: 19px; font-weight: 600; box-shadow: 0 12px 30px rgba(142,27,79,.3); transition: transform .2s; }
+  .orb.speaking { transform: scale(1.06); }
+  .orb.live { background: radial-gradient(circle at 35% 30%, #3f3f46, #18181b 65%); }
+  .status { color: var(--g600); min-height: 22px; font-size: 15px; }
+  .log { text-align: left; margin-top: 14px; border-top: 1px solid var(--g200); padding-top: 10px; max-height: 40vh; overflow-y: auto; }
+  .msg { margin: 6px 0; font-size: 15px; line-height: 21px; }
+  .msg b { font-weight: 600; }
+  details { text-align: left; margin-top: 16px; border: 1px solid var(--g200); border-radius: 12px; padding: 10px 14px; }
+  summary { cursor: pointer; font-weight: 600; }
+  pre { white-space: pre-wrap; font-size: 13px; line-height: 19px; background: var(--g100); padding: 10px; border-radius: 8px; overflow-x: auto; }
+  .link { display: inline-block; margin-top: 14px; color: var(--accent); font-size: 15px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <header><img src="smallest-logo.svg" alt="Smallest AI"></header>
+
+  <section id="formView">
+    <h1>Build your voice agent</h1>
+    <p class="sub">Fill in your agent canvas. We build a real agent from it, and you can talk to it on this phone in a minute.</p>
+    <form id="canvas" novalidate>
+      <fieldset><legend><span class="n">1</span>My business</legend>
+        <label class="hint" for="business">Name, city, what you sell</label>
+        <input type="text" id="business" maxlength="200" placeholder="Fernandes Bakery, Panjim. Cakes and breads." required>
+      </fieldset>
+      <fieldset><legend><span class="n">2</span>The one call to automate</legend>
+        <label class="hint" for="call">What do customers call about?</label>
+        <input type="text" id="call" maxlength="200" placeholder="Asking about cakes, prices and placing orders" required>
+      </fieldset>
+      <fieldset><legend><span class="n">3</span>Who is the agent?</legend>
+        <label class="hint" for="agentName">Name</label>
+        <input type="text" id="agentName" maxlength="40" placeholder="Rita">
+        <span class="hint" style="margin-top:10px">Voice</span>
+        <div class="row">
+          <label class="chip"><input type="radio" name="gender" value="female" checked> Female</label>
+          <label class="chip"><input type="radio" name="gender" value="male"> Male</label>
+        </div>
+        <span class="hint" style="margin-top:10px">Languages (the first one ticked is where calls start)</span>
+        <div class="row">
+          <label class="chip"><input type="checkbox" name="lang" value="en" checked> English</label>
+          <label class="chip"><input type="checkbox" name="lang" value="hi"> Hindi</label>
+          <label class="chip"><input type="checkbox" name="lang" value="mr"> Marathi</label>
+        </div>
+      </fieldset>
+      <fieldset><legend><span class="n">4</span>The first thing it says</legend>
+        <label class="hint" for="firstMessage">Leave empty and we write one for you</label>
+        <input type="text" id="firstMessage" maxlength="300" placeholder="Hello, Fernandes Bakery, this is Rita. How can I help?">
+      </fieldset>
+      <fieldset><legend><span class="n">5</span>Facts it must know</legend>
+        <label class="hint" for="facts">One per line: prices, timings, location, policies, delivery</label>
+        <textarea id="facts" placeholder="Plum cake 600 rupees per kg&#10;Open 8 a.m. to 9 p.m., closed Monday&#10;Near Church Square, Panjim" required></textarea>
+      </fieldset>
+      <fieldset><legend><span class="n">6</span>Questions it asks</legend>
+        <label class="hint" for="questions">One per line, in order</label>
+        <textarea id="questions" placeholder="What would you like to order?&#10;For which date?&#10;Your name and phone number"></textarea>
+      </fieldset>
+      <fieldset><legend><span class="n">7</span>Never</legend>
+        <label class="hint" for="never">What it must not say or promise, and why. One per line.</label>
+        <textarea id="never" placeholder="Never promise same-day custom cakes, because the baker needs two days"></textarea>
+      </fieldset>
+      <fieldset><legend><span class="n">8</span>When it can't help</legend>
+        <select id="cantHelp">
+          <option value="callback">The owner calls back</option>
+          <option value="message">Take a message</option>
+          <option value="transfer">Transfer to me (for now: the owner calls back)</option>
+        </select>
+      </fieldset>
+      <fieldset><legend><span class="n">11</span>Words it might say wrong</legend>
+        <label class="hint" for="words">One per line, like: Mapusa = Maa-psa</label>
+        <textarea id="words" style="min-height:64px" placeholder="Panjim = Pun-jim"></textarea>
+      </fieldset>
+      <fieldset><legend>Stay in touch (optional)</legend>
+        <label class="hint" for="contactName">Leave your details if you want help setting this up for your business.</label>
+        <input type="text" id="contactName" maxlength="80" placeholder="Your name" autocomplete="name">
+        <input type="text" id="contactPhone" maxlength="20" placeholder="Phone" inputmode="tel" autocomplete="tel" style="margin-top:8px">
+        <input type="text" id="contactEmail" maxlength="120" placeholder="Email" inputmode="email" autocomplete="email" style="margin-top:8px">
+        <label class="chip" style="margin-top:10px;border-radius:10px;align-items:flex-start"><input type="checkbox" id="consent" style="margin-top:3px"> Smallest AI may contact me about voice agents for my business.</label>
+      </fieldset>
+      <fieldset id="codeBox"><legend>Event code</legend>
+        <label class="hint" for="code">On the slide</label>
+        <input type="text" id="code" maxlength="40" autocomplete="off">
+      </fieldset>
+      <button class="primary" id="buildBtn" type="submit">Build my agent</button>
+      <p class="err" id="err" role="alert"></p>
+    </form>
+  </section>
+
+  <section id="doneView" class="done" hidden>
+    <h1 id="doneTitle">Your agent is ready</h1>
+    <p class="sub">Tap the circle and speak. Ask it something a customer would ask.</p>
+    <button class="orb" id="orb" type="button">Talk</button>
+    <div class="status" id="status"></div>
+    <div class="log" id="log" hidden></div>
+    <details><summary>The prompt we wrote from your canvas</summary><pre id="prompt"></pre></details>
+    <a class="link" href="#" id="again">Build another one</a>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@smallest-ai/agent-sdk@0.4.0/dist/agent-sdk.browser.js"></script>
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const qs = new URLSearchParams(location.search);
+  if (qs.get("code")) { $("code").value = qs.get("code"); $("codeBox").hidden = true; }
+
+  let built = null, agent = null, state = "idle";
+  try { const s = JSON.parse(sessionStorage.getItem("canvasAgent") || "null"); if (s && s.agentId) showDone(s); } catch {}
+
+  $("canvas").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    $("err").textContent = "";
+    const body = {
+      code: $("code").value, business: $("business").value, call: $("call").value, agentName: $("agentName").value,
+      gender: (document.querySelector("input[name=gender]:checked") || {}).value,
+      languages: [...document.querySelectorAll("input[name=lang]:checked")].map((x) => x.value),
+      firstMessage: $("firstMessage").value, facts: $("facts").value, questions: $("questions").value,
+      never: $("never").value, cantHelp: $("cantHelp").value, words: $("words").value,
+      contactName: $("contactName").value, contactPhone: $("contactPhone").value, contactEmail: $("contactEmail").value, consent: $("consent").checked,
+    };
+    if (!body.business.trim() || !body.call.trim() || !body.facts.trim()) { $("err").textContent = "Fill in boxes 1, 2 and 5 at least."; return; }
+    $("buildBtn").disabled = true; $("buildBtn").textContent = "Building your agent…";
+    try {
+      const r = await fetch("/api/canvas", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.error || "Something went wrong. Try again.");
+      try { sessionStorage.setItem("canvasAgent", JSON.stringify(d)); } catch {}
+      showDone(d);
+    } catch (err) { $("err").textContent = err.message; }
+    finally { $("buildBtn").disabled = false; $("buildBtn").textContent = "Build my agent"; }
+  });
+
+  function showDone(d) {
+    built = d;
+    $("formView").hidden = true; $("doneView").hidden = false;
+    $("doneTitle").textContent = (d.agentName || "Your agent") + " is ready";
+    $("prompt").textContent = d.prompt || "";
+    window.scrollTo(0, 0);
+  }
+
+  $("again").addEventListener("click", (e) => {
+    e.preventDefault(); endCall();
+    try { sessionStorage.removeItem("canvasAgent"); } catch {}
+    $("doneView").hidden = true; $("formView").hidden = false; $("log").hidden = true; $("log").innerHTML = ""; $("status").textContent = "";
+  });
+
+  function say(role, text) {
+    if (!text) return;
+    const p = document.createElement("p"); p.className = "msg";
+    const b = document.createElement("b"); b.textContent = role === "user" ? "You: " : (built.agentName || "Agent") + ": ";
+    p.append(b, document.createTextNode(text)); $("log").hidden = false; $("log").append(p); $("log").scrollTop = $("log").scrollHeight;
+  }
+
+  async function startCall() {
+    if (state === "live" || state === "connecting") return endCall();
+    state = "connecting"; $("orb").textContent = "…"; $("status").textContent = "Connecting…"; $("log").innerHTML = "";
+    try {
+      const r = await fetch("/api/token", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ usecase: "canvas", agentId: built.agentId, sig: built.sig }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || !d.token) throw new Error(d.error || "Could not start the call");
+      const a = new AtomsSdk.AtomsAgent({ apiKey: d.token, agentId: d.agentId });
+      agent = a; const mine = () => agent === a;
+      a.on("agent_start_talking", () => { if (mine()) { $("orb").classList.add("speaking"); $("status").textContent = (built.agentName || "Agent") + " is speaking"; } });
+      a.on("agent_stop_talking", () => { if (mine()) { $("orb").classList.remove("speaking"); $("status").textContent = "Listening"; } });
+      a.on("transcript", (e) => { if (mine()) say(e.role, e.text); });
+      a.on("session_ended", () => { if (mine()) reset(); });
+      a.on("error", (e) => console.warn("[agent]", e.code, e.message));
+      await a.connect();
+      if (!mine()) { try { a.disconnect(); } catch {} return; }
+      state = "live"; $("orb").classList.add("live"); $("orb").textContent = "End"; $("status").textContent = "Listening";
+    } catch (err) {
+      console.error(err);
+      reset(/permission|denied|NotAllowed/i.test(String(err && (err.name + err.message))) ? "Allow the microphone to talk to your agent." : (err.message || "Couldn't connect. Try again."));
+    }
+  }
+  function endCall() { if (state !== "live" && state !== "connecting") return; try { agent && agent.disconnect(); } catch {} reset(); }
+  function reset(msg) { state = "idle"; agent = null; $("orb").classList.remove("live", "speaking"); $("orb").textContent = "Talk"; $("status").textContent = msg || ""; }
+  $("orb").addEventListener("click", startCall);
+})();
+</script>
+</body>
+</html>

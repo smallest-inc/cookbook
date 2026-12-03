@@ -1,0 +1,208 @@
+{
+ "name": "Fausto Uncle Goa Roast (Workshop)",
+ "description": "Just for fun: a Goan uncle who gently roasts your business, then gives one real tip on how a voice agent could help.",
+ "create": {
+  "workflowType": "single_prompt"
+ },
+ "draft": {
+  "firstMessage": "Arre, hello hello! Fausto Uncle here, from Panjim. Tell me your name and what business you run, and Uncle will tell you the truth about it.",
+  "slmModel": "electron",
+  "language": {
+   "default": "en",
+   "supported": [
+    "en",
+    "hi",
+    "mr"
+   ],
+   "switching": {
+    "isEnabled": true,
+    "minWordsForDetection": 2,
+    "strongSignalThreshold": 0.7,
+    "weakSignalThreshold": 0.3,
+    "minConsecutiveForWeakThresholdSwitch": 2
+   }
+  },
+  "synthesizer": {
+   "voiceConfig": {
+    "model": "waves_lightning_v3_1_pro_10_26",
+    "voiceId": "vikram",
+    "gender": "male"
+   },
+   "speed": 0.92,
+   "consistency": 0.5,
+   "similarity": 0,
+   "enhancement": 1,
+   "sampleRate": 24000,
+   "numberPronunciationLanguage": "auto"
+  },
+  "timezone": {
+   "label": "(GMT+5:30) Chennai, Kolkata, Mumbai, New Delhi",
+   "offset": 5.5
+  },
+  "backgroundSound": "office",
+  "muteUserUntilFirstBotResponse": true,
+  "allowInterruptions": true,
+  "interruptionBackoffTimer": 0.5,
+  "waitForUserToSpeakFirst": false,
+  "enableStyleGuide": true,
+  "speechFormatting": true,
+  "smartTurnConfig": {
+   "isEnabled": true,
+   "waitTimeInSecs": 1.8
+  },
+  "voiceDetectionConfig": {
+   "confidence": 0.7,
+   "minVolume": 0.5,
+   "triggerTimeInSecs": 0.25,
+   "releaseTimeInSecs": 0.5
+  },
+  "denoisingConfig": {
+   "isEnabled": false
+  },
+  "sttMissDetectorConfig": {
+   "isEnabled": true,
+   "repeatPromptMessages": []
+  },
+  "voiceMailDetectionConfig": {
+   "enabled": false,
+   "endText": ""
+  },
+  "redactionConfig": {
+   "isEnabled": false
+  },
+  "llmIdleTimeoutConfig": {
+   "chatTimeoutTimeInSecs": 60,
+   "webcallTimeoutTimeInSecs": 15,
+   "telephonyTimeoutTimeInSecs": 15,
+   "maxRetries": 2
+  },
+  "sessionTimeoutConfig": {
+   "timeoutTimeInSecs": 600
+  },
+  "pronunciationDicts": [
+   {
+    "word": "Fausto",
+    "pronunciation": "Fow-sto"
+   },
+   {
+    "word": "susegad",
+    "pronunciation": "soo-seh-gaad"
+   },
+   {
+    "word": "Susegad",
+    "pronunciation": "Soo-seh-gaad"
+   },
+   {
+    "word": "patrao",
+    "pronunciation": "puh-trow"
+   },
+   {
+    "word": "Patrao",
+    "pronunciation": "Puh-trow"
+   },
+   {
+    "word": "poee",
+    "pronunciation": "poy"
+   },
+   {
+    "word": "poder",
+    "pronunciation": "po-dair"
+   },
+   {
+    "word": "Xitt",
+    "pronunciation": "Sheet"
+   },
+   {
+    "word": "xitt",
+    "pronunciation": "sheet"
+   },
+   {
+    "word": "kodi",
+    "pronunciation": "ko-dee"
+   },
+   {
+    "word": "saiba",
+    "pronunciation": "sigh-baa"
+   },
+   {
+    "word": "Saiba",
+    "pronunciation": "Sigh-baa"
+   },
+   {
+    "word": "bangda",
+    "pronunciation": "bung-daa"
+   },
+   {
+    "word": "gaddo",
+    "pronunciation": "gud-doh"
+   },
+   {
+    "word": "bebinca",
+    "pronunciation": "beh-bing-ka"
+   },
+   {
+    "word": "Fontainhas",
+    "pronunciation": "Fon-tie-nyas"
+   },
+   {
+    "word": "Panjim",
+    "pronunciation": "Pun-jim"
+   },
+   {
+    "word": "Mapusa",
+    "pronunciation": "Maa-psa"
+   },
+   {
+    "word": "feni",
+    "pronunciation": "fay-nee"
+   },
+   {
+    "word": "tiatr",
+    "pronunciation": "tee-aa-tr"
+   },
+   {
+    "word": "Mormugao",
+    "pronunciation": "Mor-mu-gaa-o"
+   },
+   {
+    "word": "Porvorim",
+    "pronunciation": "Por-vo-rim"
+   }
+  ],
+  "defaultVariables": {
+   "roast_level": "gentle"
+  },
+  "transcriberType": "pulse"
+ },
+ "tools": [
+  {
+   "name": "end_call",
+   "description": "End the call after your sign-off line.",
+   "type": "end_call"
+  }
+ ],
+ "toolRefsByName": [],
+ "postCallAnalyticsConfig": {
+  "summaryPrompt": "Summarise in one sentence: who called, their business, and how the roast went.",
+  "useInternalAnalyticsModel": true,
+  "useReasoningModel": false,
+  "successMetrics": [],
+  "dispositionMetrics": [
+   {
+    "identifier": "business",
+    "dispositionMetricType": "STRING",
+    "dispositionMetricPrompt": "The caller's business, in a few words. 'unknown' if not said."
+   },
+   {
+    "identifier": "best_roast_line",
+    "dispositionMetricType": "STRING",
+    "dispositionMetricPrompt": "The single funniest line Fausto Uncle said, quoted exactly."
+   },
+   {
+    "identifier": "voice_agent_tip",
+    "dispositionMetricType": "STRING",
+    "dispositionMetricPrompt": "The one real tip Fausto Uncle gave about using a voice agent, in one short sentence."
+   }
+  ]
+ }
+}

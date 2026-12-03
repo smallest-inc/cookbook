@@ -1,0 +1,191 @@
+{
+  "name": "Casa Kokum Front Desk (Goa Workshop)",
+  "description": "Inbound front desk for a Goa homestay: answers enquiries, takes booking requests, holds the room on Google Calendar and emails the confirmation. English, Hindi, Marathi.",
+  "create": {
+    "workflowType": "single_prompt"
+  },
+  "draft": {
+    "firstMessage": "Hello, Casa Kokum in Assagao, this is Maya. You can speak to me in English, Hindi or Marathi. How can I help you today?",
+    "slmModel": "electron",
+    "language": {
+      "default": "en",
+      "supported": [
+        "en",
+        "hi",
+        "mr"
+      ],
+      "switching": {
+        "isEnabled": true,
+        "minWordsForDetection": 2,
+        "strongSignalThreshold": 0.7,
+        "weakSignalThreshold": 0.3,
+        "minConsecutiveForWeakThresholdSwitch": 2
+      }
+    },
+    "synthesizer": {
+      "voiceConfig": {
+        "model": "waves_lightning_v3_1_pro_10_26",
+        "voiceId": "khushi",
+        "gender": "female"
+      },
+      "speed": 1,
+      "consistency": 0.5,
+      "similarity": 0,
+      "enhancement": 1,
+      "sampleRate": 24000,
+      "numberPronunciationLanguage": "auto"
+    },
+    "timezone": {
+      "label": "(GMT+5:30) Chennai, Kolkata, Mumbai, New Delhi",
+      "offset": 5.5
+    },
+    "backgroundSound": "office",
+    "muteUserUntilFirstBotResponse": true,
+    "allowInterruptions": true,
+    "interruptionBackoffTimer": 0.5,
+    "waitForUserToSpeakFirst": false,
+    "enableStyleGuide": true,
+    "speechFormatting": true,
+    "smartTurnConfig": {
+      "isEnabled": true,
+      "waitTimeInSecs": 2.2
+    },
+    "voiceDetectionConfig": {
+      "confidence": 0.7,
+      "minVolume": 0.5,
+      "triggerTimeInSecs": 0.25,
+      "releaseTimeInSecs": 0.5
+    },
+    "denoisingConfig": {
+      "isEnabled": false
+    },
+    "sttMissDetectorConfig": {
+      "isEnabled": true,
+      "repeatPromptMessages": []
+    },
+    "voiceMailDetectionConfig": {
+      "enabled": false,
+      "endText": ""
+    },
+    "redactionConfig": {
+      "isEnabled": false
+    },
+    "llmIdleTimeoutConfig": {
+      "chatTimeoutTimeInSecs": 60,
+      "webcallTimeoutTimeInSecs": 15,
+      "telephonyTimeoutTimeInSecs": 15,
+      "maxRetries": 2
+    },
+    "sessionTimeoutConfig": {
+      "timeoutTimeInSecs": 600
+    },
+    "pronunciationDicts": [
+      {
+        "word": "Assagao",
+        "pronunciation": "Aasa-gaa-o"
+      },
+      {
+        "word": "Mapusa",
+        "pronunciation": "Maa-psa"
+      },
+      {
+        "word": "Dabolim",
+        "pronunciation": "Da-bo-lim"
+      },
+      {
+        "word": "Kokum",
+        "pronunciation": "Ko-kum"
+      },
+      {
+        "word": "Vagator",
+        "pronunciation": "Vaa-ga-tor"
+      }
+    ],
+    "defaultVariables": {}
+  },
+  "tools": [
+    {
+      "name": "end_call",
+      "description": "End the call after the next step is confirmed and you have said goodbye.",
+      "type": "end_call"
+    },
+    {
+      "type": "knowledge_base_search",
+      "name": "search_guest_guide",
+      "description": "Search the Casa Kokum guest guide for facts about the house, food, house rules, pets, children, Wi-Fi, parking, laundry, getting here, payments, cancellation, things to do nearby, weather and safety.",
+      "knowledgeBaseId": "${KB_ID}",
+      "fillerPhrases": [
+        "One second, let me check.",
+        "Just a second."
+      ]
+    }
+  ],
+  "toolRefsByName": [
+    "gmail_send_email",
+    "google-calendar_book_meeting"
+  ],
+  "postCallAnalyticsConfig": {
+    "summaryPrompt": "Summarise the call in 2 to 3 sentences: what the guest asked, whether a booking was held, and any follow-up the owner must do.",
+    "useInternalAnalyticsModel": true,
+    "useReasoningModel": false,
+    "successMetrics": [],
+    "dispositionMetrics": [
+      {
+        "identifier": "call_intent",
+        "dispositionMetricType": "ENUM",
+        "dispositionMetricPrompt": "Main reason the guest called.",
+        "choices": [
+          "booking",
+          "availability_or_price",
+          "general_enquiry",
+          "existing_booking",
+          "complaint",
+          "other"
+        ]
+      },
+      {
+        "identifier": "booking_held",
+        "dispositionMetricType": "BOOLEAN",
+        "dispositionMetricPrompt": "True only if the calendar booking tool actually ran successfully during the call and created the hold. If the agent instead said the owner will confirm, or no tool ran, false."
+      },
+      {
+        "identifier": "room_type",
+        "dispositionMetricType": "ENUM",
+        "dispositionMetricPrompt": "Room type the guest chose or asked about most.",
+        "choices": [
+          "garden_room",
+          "balcony_room",
+          "family_suite",
+          "not_discussed"
+        ]
+      },
+      {
+        "identifier": "check_in_date",
+        "dispositionMetricType": "STRING",
+        "dispositionMetricPrompt": "Check-in date the guest asked for, written like '12 Dec'. Write 'none' if no dates were given."
+      },
+      {
+        "identifier": "nights",
+        "dispositionMetricType": "INTEGER",
+        "dispositionMetricPrompt": "Number of nights requested. 0 if no dates were given."
+      },
+      {
+        "identifier": "guest_language",
+        "dispositionMetricType": "ENUM",
+        "dispositionMetricPrompt": "Language the guest mostly spoke.",
+        "choices": [
+          "english",
+          "hindi",
+          "marathi",
+          "hinglish",
+          "other"
+        ]
+      },
+      {
+        "identifier": "owner_follow_up",
+        "dispositionMetricType": "STRING",
+        "dispositionMetricPrompt": "Anything the owner must do after this call (a question to answer, a special request, a callback). Write 'none' if nothing."
+      }
+    ]
+  }
+}

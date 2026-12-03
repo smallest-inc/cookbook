@@ -1,0 +1,82 @@
+{
+  "name": "Mhadei Plant Safety Line (Goa Workshop)",
+  "description": "Inbound safety line for a cashew processing plant: workers report incidents or ask safety questions; the agent guides them calmly through emergencies, registers the report and emails the ticket. English, Hindi, Marathi.",
+  "create": {
+    "workflowType": "single_prompt"
+  },
+  "draft": {
+    "firstMessage": "नमस्ते, ये Mhadei Cashew Works की प्लांट सेफ्टी लाइन है। आप हिंदी, मराठी या English में बात कर सकते हैं। कोई safety issue report करना है या कोई safety सवाल है?",
+    "slmModel": "electron",
+    "language": {
+      "default": "en",
+      "supported": ["en", "hi", "mr"],
+      "switching": {
+        "isEnabled": true,
+        "minWordsForDetection": 2,
+        "strongSignalThreshold": 0.7,
+        "weakSignalThreshold": 0.3,
+        "minConsecutiveForWeakThresholdSwitch": 2
+      }
+    },
+    "synthesizer": {
+      "voiceConfig": { "model": "waves_lightning_v3_1_pro_10_26", "voiceId": "rhea", "gender": "female" },
+      "speed": 1.1,
+      "consistency": 0.5,
+      "similarity": 0,
+      "enhancement": 1,
+      "sampleRate": 24000,
+      "numberPronunciationLanguage": "auto"
+    },
+    "timezone": { "label": "(GMT+5:30) Chennai, Kolkata, Mumbai, New Delhi", "offset": 5.5 },
+    "backgroundSound": "",
+    "muteUserUntilFirstBotResponse": false,
+    "allowInterruptions": true,
+    "interruptionBackoffTimer": 0,
+    "waitForUserToSpeakFirst": false,
+    "enableStyleGuide": true,
+    "speechFormatting": true,
+    "smartTurnConfig": { "isEnabled": true, "waitTimeInSecs": 1.5 },
+    "voiceDetectionConfig": { "confidence": 0.6, "minVolume": 0.5, "triggerTimeInSecs": 0, "releaseTimeInSecs": 0.5 },
+    "denoisingConfig": { "isEnabled": true },
+    "sttMissDetectorConfig": { "isEnabled": true, "repeatPromptMessages": [] },
+    "voiceMailDetectionConfig": { "enabled": false, "endText": "" },
+    "redactionConfig": { "isEnabled": false },
+    "llmIdleTimeoutConfig": { "chatTimeoutTimeInSecs": 60, "webcallTimeoutTimeInSecs": 20, "telephonyTimeoutTimeInSecs": 20, "maxRetries": 3 },
+    "sessionTimeoutConfig": { "timeoutTimeInSecs": 900 },
+    "pronunciationDicts": [
+      { "word": "Mhadei", "pronunciation": "Mha-day" },
+      { "word": "CNSL", "pronunciation": "C N S L" },
+      { "word": "borma", "pronunciation": "bor-ma" }
+    ],
+    "defaultVariables": {
+      "company_name": "Mhadei Cashew Works",
+      "plant_name": "Bicholim Plant",
+      "worker_name": "Suresh",
+      "employee_id": "BC-1182",
+      "emergency_number": "222",
+      "worker_email": ""
+    }
+  },
+  "tools": [
+    { "name": "end_call", "description": "End the call after the closing line.", "type": "end_call" }
+  ],
+  "toolRefsByName": [
+    "gmail_send_email"
+  ],
+  "postCallAnalyticsConfig": {
+    "summaryPrompt": "Summarise in 2 sentences in English: what was reported or asked, where, and what action was taken.",
+    "useInternalAnalyticsModel": true,
+    "useReasoningModel": false,
+    "successMetrics": [],
+    "dispositionMetrics": [
+      { "identifier": "call_purpose", "dispositionMetricType": "ENUM", "dispositionMetricPrompt": "report = the worker reported an incident or hazard. question = only asked for safety help. both = did both.", "choices": ["report", "question", "both", "other"] },
+      { "identifier": "emergency", "dispositionMetricType": "BOOLEAN", "dispositionMetricPrompt": "True ONLY if there was an ongoing danger during the call (fire, gas smell, burn, CNSL splash, shock, someone caught or badly hurt, or an injured person not yet given first aid) and the agent guided the caller." },
+      { "identifier": "incident_type", "dispositionMetricType": "ENUM", "dispositionMetricPrompt": "injury, near_miss, unsafe_condition, unsafe_act, fire, chemical (CNSL or gas), electrical, other, or none for questions only.", "choices": ["injury", "near_miss", "unsafe_condition", "unsafe_act", "fire", "chemical", "electrical", "other", "none"] },
+      { "identifier": "severity", "dispositionMetricType": "ENUM", "dispositionMetricPrompt": "high = injury needing a doctor, untreated injury, fire, gas, burn, CNSL, shock, caught in machine. medium = minor treated injury or hazard that could hurt someone soon. low = housekeeping. none = question only.", "choices": ["high", "medium", "low", "none"] },
+      { "identifier": "location", "dispositionMetricType": "STRING", "dispositionMetricPrompt": "Area or line where it happened, in the worker's words translated to English, or 'unknown'." },
+      { "identifier": "equipment_id", "dispositionMetricType": "STRING", "dispositionMetricPrompt": "Equipment tag normalised to letters-dash-number (e.g. 'S H three' becomes SH-3), or the machine name, or 'none'." },
+      { "identifier": "caller_language", "dispositionMetricType": "ENUM", "dispositionMetricPrompt": "Language the worker mostly spoke.", "choices": ["english", "hindi", "marathi", "konkani", "mixed"] },
+      { "identifier": "description", "dispositionMetricType": "STRING", "dispositionMetricPrompt": "One sentence in English describing what happened or what was asked." }
+    ]
+  }
+}
