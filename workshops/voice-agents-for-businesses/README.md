@@ -19,6 +19,15 @@ Create an API key, paste [this prompt](handout/BUILD_WITH_AI.md) into your AI as
 
 How to write a good voice agent prompt: the [prompting guide](https://docs.smallest.ai/models/llm/prompting-guide).
 
+## Get a phone number
+
+1. In [app.smallest.ai](https://app.smallest.ai): Phone Numbers > Add number. Pick a country and a provider, choose a number, and click Rent number. Numbers are billed monthly, and the first month is prorated.
+2. India numbers need a one-time compliance approval first: your legal business name (as on the Certificate of Incorporation), a registration certificate and a GST certificate, up to 5 MB each. Once approved, you can rent the number.
+3. Already have a business number? Forward calls from it to the agent's number, or connect your own lines over SIP.
+4. Open the agent's Phone numbers tab and attach the number: "Answers on" for incoming calls, "Dials from" for the caller ID on outgoing calls.
+
+Full guide: [Phone numbers](https://docs.smallest.ai/voice-agents/telephony/phone-numbers) and [SIP trunking](https://docs.smallest.ai/voice-agents/telephony/phone-numbers/sip-trunking).
+
 ## The agents
 
 | Agent | Type | What it does | Languages |
