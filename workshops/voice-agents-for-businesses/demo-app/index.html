@@ -212,7 +212,7 @@
   const params = new URLSearchParams(location.search);
   let uc = UC[params.get("uc")] ? params.get("uc") : "homestay";
   let state = "idle"; // idle | connecting | live | ending | phone
-  let agent = null, muted = false, callId = null, wasLive = false, pollRun = 0, knownLeads = new Set();
+  let agent = null, muted = false, callId = null, callSig = null, wasLive = false, pollRun = 0, knownLeads = new Set();
 
   // Orb: WebGL moving gradient
   function createOrb(canvas) {
@@ -448,7 +448,7 @@
     await new Promise((r) => setTimeout(r, delay));
     for (let i = 0; i < 60 && run === pollRun; i++) {
       try {
-        const r = await fetch(`/api/outcome?usecase=${uc}` + (callId ? "&callId=" + encodeURIComponent(callId) : ""), { headers: { "x-demo-pin": demoPin() } });
+        const r = await fetch(`/api/outcome?usecase=${uc}` + (callId ? "&callId=" + encodeURIComponent(callId) + (callSig ? "&sig=" + callSig : "") : ""), { headers: { "x-demo-pin": demoPin() } });
         const data = await r.json();
         if (run !== pollRun) return;
         if (!r.ok) throw new Error(data.error || "Could not load the result");
@@ -463,7 +463,7 @@
   async function loadLeads() {
     if (uc !== "cashew") return;
     try {
-      const r = await fetch("/api/leads"); const data = await r.json();
+      const r = await fetch("/api/leads", { headers: { "x-demo-pin": demoPin() } }); const data = await r.json();
       if (!data.configured) { $("leadsBody").innerHTML = '<p class="empty" style="margin-top:24px">Connect a Google Sheet (LEAD_SHEET_URL) to show leads here.</p>'; return; }
       if (!data.leads.length) { $("leadsBody").innerHTML = '<p class="empty" style="margin-top:24px">No leads yet. They appear here as calls finish.</p>'; return; }
       const rows = data.leads.map((l) => {
@@ -482,14 +482,14 @@
 
   async function startCall() {
     if (state !== "idle") return;
-    state = "connecting"; clearLog(); pollRun++; callId = null; wasLive = false;
+    state = "connecting"; clearLog(); pollRun++; callId = null; callSig = null; wasLive = false;
     setMuted(false); setInCallUI(true); $("muteBtn").disabled = true; selectTab("live"); setStatus("Connecting…");
     try {
       const r = await fetch("/api/token", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ usecase: uc, variables: leadVars() }) });
       const data = await r.json().catch(() => ({}));
       if (!r.ok || !data.token) throw new Error(data.error || "Could not start the call");
       if (state !== "connecting") return;
-      callId = data.callId || null;
+      callId = data.callId || null; callSig = data.callSig || null;
       const a = new AtomsSdk.AtomsAgent({ apiKey: data.token, agentId: data.agentId });
       agent = a; const mine = () => agent === a;
       a.on("session_started", () => { if (mine() && state === "live") setStatus(muted ? "Muted" : "Listening"); });
@@ -530,13 +530,13 @@
   async function startPhone() {
     if (state !== "idle") return;
     const phone = $("phone").value.trim();
-    state = "phone"; setInCallUI(true); $("controls").hidden = true; clearLog(); pollRun++; callId = null;
+    state = "phone"; setInCallUI(true); $("controls").hidden = true; clearLog(); pollRun++; callId = null; callSig = null;
     setStatus("Placing the call…");
     try {
       const r = await fetch("/api/outbound", { method: "POST", headers: { "Content-Type": "application/json", "x-demo-pin": demoPin() }, body: JSON.stringify({ usecase: uc, phone, variables: leadVars() }) });
       const data = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(data.error || "Could not place the call");
-      callId = data.callId || null;
+      callId = data.callId || null; callSig = data.callSig || null;
       setStatus("Your phone is ringing. Pick up and talk to Arjun.");
       fetchOutcome(20000, "Call in progress. The result appears here when the call ends.");
     } catch (e) { state = "idle"; setInCallUI(false); setStatus(e.message, true); }

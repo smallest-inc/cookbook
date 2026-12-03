@@ -10,11 +10,11 @@
  *     Execute as: Me. Who has access: Anyone.
  *  3. Copy the web app URL (ends in /exec). Paste it as the tool URL in the agent
  *     (Tools > log_lead > URL), or export LEAD_WEBHOOK_URL=<url> before scripts/build_agents.py.
- *  4. Recommended: set SHARED_SECRET below and add ?key=<secret> to the URL everywhere you use it.
- *     Without it, anyone who has the /exec URL can add rows and read the latest leads.
+ *  4. Set SHARED_SECRET below to a long random string, and add ?key=<secret> to the URL everywhere
+ *     you use it (the agent's tool URL, LEAD_WEBHOOK_URL, LEAD_SHEET_URL). Requests are refused until it is set.
  */
 const SHEET_NAME = 'Leads';
-const SHARED_SECRET = ''; // leave empty to accept all requests
+const SHARED_SECRET = ''; // required: set a long random string, and add ?key=<it> to the URL everywhere you use it
 
 const COLUMNS = [
   'received_at', 'lead_name', 'company', 'city', 'phone', 'enquiry_source',
@@ -23,7 +23,7 @@ const COLUMNS = [
 ];
 
 function doPost(e) {
-  if (SHARED_SECRET && (!e.parameter || e.parameter.key !== SHARED_SECRET)) {
+  if (!SHARED_SECRET || !e.parameter || e.parameter.key !== SHARED_SECRET) {
     return json_({ status: 'unauthorised' });
   }
   let body = {};
@@ -41,7 +41,7 @@ function doPost(e) {
 
 // Lets the demo web app read the latest leads (GET .../exec?limit=10).
 function doGet(e) {
-  if (SHARED_SECRET && (!e.parameter || e.parameter.key !== SHARED_SECRET)) {
+  if (!SHARED_SECRET || !e.parameter || e.parameter.key !== SHARED_SECRET) {
     return json_({ status: 'unauthorised' });
   }
   const limit = Math.min(Math.max(1, Math.floor(Number(e.parameter && e.parameter.limit)) || 10), 50);
@@ -58,7 +58,7 @@ function doGet(e) {
 function safe_(v) {
   if (v === undefined || v === null) return '';
   const s = String(v);
-  return /^[=+\-@]/.test(s) ? "'" + s : s;
+  return /^[=+\-@\t\r]/.test(s) ? "'" + s : s;
 }
 
 function sheet_() {

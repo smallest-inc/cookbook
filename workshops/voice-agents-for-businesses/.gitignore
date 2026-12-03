@@ -1,6 +1,7 @@
 .env
 .env.*
 !.env.example
+!.env.sample
 .vercel/
 node_modules/
 *.csv

@@ -88,10 +88,14 @@ class Handler(BaseHTTPRequestHandler):
             return None
 
     def do_POST(self):
-        raw = self.rfile.read(int(self.headers.get("Content-Length") or 0))
+        try:
+            length = max(0, int(self.headers.get("Content-Length") or 0))
+        except ValueError:
+            return self._json(400, {"error": "bad Content-Length"})
+        raw = self.rfile.read(length)
         if self.path.startswith("/tools/save-lead"):
             secret = os.environ.get("TOOL_SECRET", "")
-            if not secret or not hmac.compare_digest(secret, self.headers.get("X-Tool-Secret", "")):
+            if not secret or not hmac.compare_digest(secret.encode(), self.headers.get("X-Tool-Secret", "").encode()):
                 return self._json(401, {"error": "missing or wrong X-Tool-Secret"})
             lead = self._body(raw)
             if lead is None:
@@ -120,11 +124,13 @@ class Handler(BaseHTTPRequestHandler):
         url = urllib.parse.urlparse(self.path)
         if url.path not in ("/", "/index.html"):
             return self._json(404, {"error": "not found"})
-        # Requests through a tunnel (ngrok) carry X-Forwarded-For: those need ?key=<TOOL_SECRET>.
-        if self.headers.get("X-Forwarded-For"):
+        # Only this machine sees the page without a key. Anything else (another device, or a tunnel
+        # like ngrok, which adds X-Forwarded-For) needs ?key=<TOOL_SECRET>.
+        local = self.client_address[0] in ("127.0.0.1", "::1") and not self.headers.get("X-Forwarded-For")
+        if not local:
             key = urllib.parse.parse_qs(url.query).get("key", [""])[0]
             secret = os.environ.get("TOOL_SECRET", "")
-            if not secret or not hmac.compare_digest(secret, key):
+            if not secret or not hmac.compare_digest(secret.encode(), key.encode()):
                 return self._json(403, {"error": "open this page on localhost, or add ?key=<TOOL_SECRET>"})
         rows = "".join(
             f"<tr><td>{html.escape(l['received_at'][11:16])}</td><td><b>{html.escape(l['company'])}</b><br>{html.escape(l['lead_name'])}</td>"
@@ -146,5 +152,6 @@ class Handler(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 8080))
+    host = os.environ.get("HOST", "127.0.0.1")  # local only; ngrok reaches it on localhost
     print(f"Lead inbox on http://localhost:{port}")
-    ThreadingHTTPServer(("", port), Handler).serve_forever()
+    ThreadingHTTPServer((host, port), Handler).serve_forever()

@@ -31,8 +31,8 @@ createServer(async (req, res) => {
     if (p === "/api/token" && req.method === "POST") { const b = await readBody(req); return send(res, 200, b.usecase === "canvas" ? await registerCanvasCall(b.agentId, b.sig) : await registerCall(b.usecase, b.variables)); }
     if (p === "/api/canvas" && req.method === "POST") { const b = await readBody(req); return send(res, 200, await createCanvasAgent(b)); }
     if (p === "/api/outbound" && req.method === "POST") { const b = await readBody(req); return send(res, 200, await outbound(b.usecase, b.phone, b.variables, req.headers["x-demo-pin"])); }
-    if (p === "/api/outcome" && req.method === "GET") return send(res, 200, await outcome(url.searchParams.get("usecase"), url.searchParams.get("callId"), req.headers["x-demo-pin"]));
-    if (p === "/api/leads" && req.method === "GET") return send(res, 200, await leads());
+    if (p === "/api/outcome" && req.method === "GET") return send(res, 200, await outcome(url.searchParams.get("usecase"), url.searchParams.get("callId"), req.headers["x-demo-pin"], url.searchParams.get("sig")));
+    if (p === "/api/leads" && req.method === "GET") return send(res, 200, await leads(req.headers["x-demo-pin"]));
     if (req.method === "GET" && STATIC.has(p)) {
       res.writeHead(200, { "Content-Type": TYPES[extname(p)] || "application/octet-stream" });
       return res.end(readFileSync("." + p));

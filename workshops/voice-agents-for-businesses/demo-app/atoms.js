@@ -19,7 +19,7 @@ const ALLOWED_VARS = {
 };
 
 function agentFor(usecase) {
-  const u = USECASES[usecase];
+  const u = Object.hasOwn(USECASES, String(usecase)) ? USECASES[usecase] : null;
   if (!u) throw Object.assign(new Error(`Unknown use case: ${usecase}`), { status: 400 });
   const id = (process.env[u.env] || u.fallback).trim();
   if (!id) throw Object.assign(new Error(`Set ${u.env} to your agent ID`), { status: 500 });
@@ -52,6 +52,13 @@ async function call(path, init = {}) {
 }
 
 // Single-use webcall token for the browser SDK.
+// Call IDs handed to the browser are signed, so /api/outcome only answers for calls this page started.
+export function signCall(id) { return createHmac("sha256", canvasSecret()).update("call:" + id).digest("hex").slice(0, 32); }
+function validCallSig(id, sig) {
+  const a = Buffer.from(signCall(id)), b = Buffer.from(String(sig || ""));
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
 export async function registerCall(usecase, vars) {
   const agent_id = agentFor(usecase);
   const variables = cleanVars(usecase, vars);
@@ -60,7 +67,8 @@ export async function registerCall(usecase, vars) {
   const json = await call("/conversation/register-call", { method: "POST", body: JSON.stringify(body) });
   const d = json?.data || {};
   if (!d.access_token) throw Object.assign(new Error("register-call returned no token"), { status: 502 });
-  return { token: d.access_token, agentId: agent_id, callId: d.callId || d.call_id || null };
+  const callId = d.callId || d.call_id || null;
+  return { token: d.access_token, agentId: agent_id, callId, callSig: callId ? signCall(callId) : null };
 }
 
 // Real outbound phone call (cashew use case only), from one of the org's numbers.
@@ -75,7 +83,7 @@ function pinOk(pin) {
 export async function outbound(usecase, phone, vars, pin) {
   // DEMO_PIN keeps a public deployment from being used to dial arbitrary numbers.
   if (!pinOk(pin)) throw Object.assign(new Error("Phone calls need the demo PIN. Open the page with ?pin=YOUR_PIN once."), { status: 403 });
-  if (!USECASES[usecase]?.outbound) throw Object.assign(new Error("Phone calls are not enabled for this use case"), { status: 400 });
+  if (!Object.hasOwn(USECASES, String(usecase)) || !USECASES[usecase].outbound) throw Object.assign(new Error("Phone calls are not enabled for this use case"), { status: 400 });
   const phoneNumber = String(phone || "").replace(/[\s-]/g, "");
   if (!/^\+[1-9]\d{7,14}$/.test(phoneNumber)) throw Object.assign(new Error("Enter the number with country code, like +9198XXXXXXXX"), { status: 400 });
   const prefix = (process.env.ALLOWED_PREFIX ?? "+91").trim();
@@ -88,13 +96,16 @@ export async function outbound(usecase, phone, vars, pin) {
     body: JSON.stringify({ agentId: agentFor(usecase), phoneNumber, fromNumber, variables }),
   });
   const d = json?.data || {};
-  return { callId: d.conversationId || d.callId || d.conversation_id || null };
+  const callId = d.conversationId || d.callId || d.conversation_id || null;
+  return { callId, callSig: callId ? signCall(callId) : null };
 }
 
 // Post-call analytics for a call; falls back to the agent's latest call when no callId is known.
-export async function outcome(usecase, callId, pin) {
+export async function outcome(usecase, callId, pin, sig) {
   const agentId = agentFor(usecase);
   let id = callId;
+  // A specific call needs the signature this server gave out when the call started, or the demo PIN.
+  if (id && !validCallSig(id, sig) && !pinOk(pin)) throw Object.assign(new Error("Call not found"), { status: 404 });
   if (!id) {
     // "Latest call" replay is for the presenter only: it needs the demo PIN.
     if (!pinOk(pin)) throw Object.assign(new Error("Replaying the latest call needs the demo PIN"), { status: 403 });
@@ -117,7 +128,8 @@ export async function outcome(usecase, callId, pin) {
 }
 
 // Latest rows from the Google Sheet lead log (Apps Script web app, doGet). Optional.
-export async function leads() {
+export async function leads(pin) {
+  if (!pinOk(pin)) throw Object.assign(new Error("The lead sheet needs the demo PIN"), { status: 403 });
   const url = (process.env.LEAD_SHEET_URL || "").trim();
   if (!url) return { configured: false, leads: [] };
   const r = await fetch(url + (url.includes("?") ? "&" : "?") + "limit=30", { redirect: "follow" });
