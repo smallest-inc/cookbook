@@ -4,6 +4,8 @@ Everything from the Smallest AI voice agent workshop for small businesses at the
 
 All businesses are fictional. The prompts and settings are real and tested on phone calls.
 
+Slides from the session: [voice-agents-for-businesses.pdf](slides/voice-agents-for-businesses.pdf).
+
 ## Build your own
 
 **No code, about an hour**
