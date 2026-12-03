@@ -43,4 +43,7 @@ async function main() {
   console.log(`Saved output.wav (${buffer.length} bytes)`);
 }
 
-main();
+main().catch((err) => {
+  console.error(err.message);
+  process.exit(1);
+});
