@@ -1,0 +1,292 @@
+{
+  "name": "Mhadei Cashew Lead Qualifier (Goa Workshop)",
+  "description": "Outbound sales agent for a Goa cashew manufacturer: calls new enquiries, qualifies them, emails the catalogue, books a callback for hot leads and logs every lead to a Google Sheet.",
+  "create": {
+    "workflowType": "single_prompt"
+  },
+  "draft": {
+    "firstMessage": "Hello, am I speaking with {{lead_name}}? This is Arjun from Mhadei Cashew Works in Goa. You had enquired about cashews on {{enquiry_source}}. Is this a good time for two minutes?",
+    "slmModel": "electron",
+    "language": {
+      "default": "en",
+      "supported": [
+        "en",
+        "hi",
+        "mr"
+      ],
+      "switching": {
+        "isEnabled": true,
+        "minWordsForDetection": 2,
+        "strongSignalThreshold": 0.7,
+        "weakSignalThreshold": 0.3,
+        "minConsecutiveForWeakThresholdSwitch": 2
+      }
+    },
+    "synthesizer": {
+      "voiceConfig": {
+        "model": "waves_lightning_v3_1_pro_10_26",
+        "voiceId": "harsh",
+        "gender": "male"
+      },
+      "speed": 1,
+      "consistency": 0.5,
+      "similarity": 0,
+      "enhancement": 1,
+      "sampleRate": 24000,
+      "numberPronunciationLanguage": "auto"
+    },
+    "timezone": {
+      "label": "(GMT+5:30) Chennai, Kolkata, Mumbai, New Delhi",
+      "offset": 5.5
+    },
+    "backgroundSound": "office",
+    "muteUserUntilFirstBotResponse": true,
+    "allowInterruptions": true,
+    "interruptionBackoffTimer": 0.5,
+    "waitForUserToSpeakFirst": false,
+    "enableStyleGuide": true,
+    "speechFormatting": true,
+    "smartTurnConfig": {
+      "isEnabled": true,
+      "waitTimeInSecs": 2.2
+    },
+    "voiceDetectionConfig": {
+      "confidence": 0.6,
+      "minVolume": 0.45,
+      "triggerTimeInSecs": 0.25,
+      "releaseTimeInSecs": 0.45
+    },
+    "denoisingConfig": {
+      "isEnabled": false
+    },
+    "sttMissDetectorConfig": {
+      "isEnabled": true,
+      "repeatPromptMessages": []
+    },
+    "voiceMailDetectionConfig": {
+      "enabled": true,
+      "endText": "Hello, this is Arjun from Mhadei Cashew Works in Goa, returning your enquiry about cashews. We will email you our catalogue. Thank you."
+    },
+    "redactionConfig": {
+      "isEnabled": false
+    },
+    "llmIdleTimeoutConfig": {
+      "chatTimeoutTimeInSecs": 60,
+      "webcallTimeoutTimeInSecs": 12,
+      "telephonyTimeoutTimeInSecs": 12,
+      "maxRetries": 2
+    },
+    "sessionTimeoutConfig": {
+      "timeoutTimeInSecs": 480
+    },
+    "pronunciationDicts": [
+      {
+        "word": "Mhadei",
+        "pronunciation": "Mha-day"
+      },
+      {
+        "word": "Bicholim",
+        "pronunciation": "Bi-cho-lim"
+      },
+      {
+        "word": "IndiaMART",
+        "pronunciation": "India Mart"
+      },
+      {
+        "word": "W180",
+        "pronunciation": "W one eighty"
+      },
+      {
+        "word": "W240",
+        "pronunciation": "W two forty"
+      },
+      {
+        "word": "W320",
+        "pronunciation": "W three twenty"
+      },
+      {
+        "word": "kg",
+        "pronunciation": "K G"
+      },
+      {
+        "word": "kgs",
+        "pronunciation": "K G"
+      }
+    ],
+    "defaultVariables": {
+      "lead_name": "Mr. Naik",
+      "company_name": "Naik General Stores",
+      "city": "Margao",
+      "enquiry_source": "IndiaMART",
+      "enquiry_text": "Need cashew W320 for my shop, please share price",
+      "lead_phone": "unknown",
+      "lead_email": "unknown"
+    }
+  },
+  "tools": [
+    {
+      "name": "end_call",
+      "description": "End the call after the lead is logged and you have said goodbye.",
+      "type": "end_call"
+    },
+    {
+      "type": "api_call",
+      "name": "log_lead",
+      "description": "Logs this lead to the sales Google Sheet. Call it exactly once at the end of every call, after the next step is agreed (or the customer declined) and before saying goodbye. Fill every field; use 'unknown' for anything not learned.",
+      "url": "${LEAD_WEBHOOK_URL}",
+      "method": "POST",
+      "timeout": 10000,
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "responseVariables": [
+        {
+          "variableName": "log_status",
+          "jsonPath": "status"
+        }
+      ],
+      "llmParameters": [
+        {
+          "name": "products",
+          "type": "text",
+          "required": true,
+          "description": "Products they want, e.g. 'W320 whole, splits'."
+        },
+        {
+          "name": "quantity",
+          "type": "text",
+          "required": true,
+          "description": "Quantity with unit and frequency, e.g. '50 kg monthly' or '200 gift boxes one-time'."
+        },
+        {
+          "name": "buyer_type",
+          "type": "text",
+          "required": true,
+          "description": "One of: retailer, horeca, distributor, corporate_gifting, other, unknown."
+        },
+        {
+          "name": "delivery_city",
+          "type": "text",
+          "required": true,
+          "description": "City for delivery."
+        },
+        {
+          "name": "timeline",
+          "type": "text",
+          "required": true,
+          "description": "When they need the first delivery, e.g. 'within 2 weeks'."
+        },
+        {
+          "name": "lead_temperature",
+          "type": "text",
+          "required": true,
+          "description": "hot, warm, cold, not_interested or do_not_call."
+        },
+        {
+          "name": "next_step",
+          "type": "text",
+          "required": true,
+          "description": "callback_booked, callback_requested, catalogue_sent, callback_later, none. callback_booked only if the calendar booking succeeded."
+        },
+        {
+          "name": "email",
+          "type": "text",
+          "required": true,
+          "description": "Confirmed email address, or 'unknown'."
+        },
+        {
+          "name": "notes",
+          "type": "text",
+          "required": true,
+          "description": "One sentence in English with anything else useful for the sales head."
+        }
+      ],
+      "requestBody": "{\"source\": \"voice-agent\", \"lead_name\": \"{{lead_name}}\", \"company\": \"{{company_name}}\", \"city\": \"{{city}}\", \"enquiry_source\": \"{{enquiry_source}}\", \"phone\": \"{{lead_phone}}\", \"products\": \"{{products}}\", \"quantity\": \"{{quantity}}\", \"buyer_type\": \"{{buyer_type}}\", \"delivery_city\": \"{{delivery_city}}\", \"timeline\": \"{{timeline}}\", \"lead_temperature\": \"{{lead_temperature}}\", \"next_step\": \"{{next_step}}\", \"email\": \"{{email}}\", \"notes\": \"{{notes}}\"}"
+    }
+  ],
+  "toolRefsByName": [
+    "gmail_send_email",
+    "google-calendar_book_meeting"
+  ],
+  "postCallAnalyticsConfig": {
+    "summaryPrompt": "Summarise the call in 2 to 3 sentences for the sales head: what the buyer needs, how much, by when, and the agreed next step.",
+    "useInternalAnalyticsModel": true,
+    "useReasoningModel": false,
+    "successMetrics": [],
+    "dispositionMetrics": [
+      {
+        "identifier": "lead_temperature",
+        "dispositionMetricType": "ENUM",
+        "dispositionMetricPrompt": "Judge only on what the buyer needs, not on whether a callback or email happened. hot = first delivery needed within 30 days (next week, this month, after two days) AND 25 kg or more per order (or 100+ gift boxes). warm = genuine interest but later or smaller. cold = just checking prices. not_interested = wrong person or no need. do_not_call = asked not to be called.",
+        "choices": [
+          "hot",
+          "warm",
+          "cold",
+          "not_interested",
+          "do_not_call"
+        ]
+      },
+      {
+        "identifier": "next_step",
+        "dispositionMetricType": "ENUM",
+        "dispositionMetricPrompt": "Next step agreed at the end of the call. callback_booked only if the calendar booking tool actually ran successfully during the call. If a callback was discussed but no calendar booking ran, use callback_requested. catalogue_sent only if the email tool actually ran successfully. callback_later = the customer asked to be called another time.",
+        "choices": [
+          "callback_booked",
+          "callback_requested",
+          "catalogue_sent",
+          "callback_later",
+          "none"
+        ]
+      },
+      {
+        "identifier": "buyer_type",
+        "dispositionMetricType": "ENUM",
+        "dispositionMetricPrompt": "Type of buyer. horeca = hotel, restaurant or caterer.",
+        "choices": [
+          "retailer",
+          "horeca",
+          "distributor",
+          "corporate_gifting",
+          "other",
+          "unknown"
+        ]
+      },
+      {
+        "identifier": "products",
+        "dispositionMetricType": "ENUM",
+        "allowMultiple": true,
+        "dispositionMetricPrompt": "Products the buyer is interested in.",
+        "choices": [
+          "w180",
+          "w240",
+          "w320",
+          "splits",
+          "roasted_salted",
+          "masala",
+          "gift_boxes",
+          "unknown"
+        ]
+      },
+      {
+        "identifier": "quantity_kg_per_order",
+        "dispositionMetricType": "INTEGER",
+        "dispositionMetricPrompt": "Approximate kilos per order. For gift boxes, convert at 1 kg per box for 1 kg boxes and 0.5 kg for 500 g boxes. 0 if unknown."
+      },
+      {
+        "identifier": "delivery_city",
+        "dispositionMetricType": "STRING",
+        "dispositionMetricPrompt": "Delivery city in its common English name (Margao for Madgaon, Panaji for Panjim), or 'unknown'."
+      },
+      {
+        "identifier": "timeline",
+        "dispositionMetricType": "STRING",
+        "dispositionMetricPrompt": "When they need the first delivery, in a few words, or 'unknown'."
+      },
+      {
+        "identifier": "objection",
+        "dispositionMetricType": "STRING",
+        "dispositionMetricPrompt": "Main concern or objection the buyer raised, including asking for a discount or a lower price (price, quality, delivery, credit), or 'none'."
+      }
+    ]
+  }
+}

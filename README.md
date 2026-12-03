@@ -217,6 +217,12 @@ Games controlled entirely by voice, built on Pulse STT and Lightning TTS.
 
 ---
 
+## Workshops
+
+- [Voice agents for businesses](./workshops/voice-agents-for-businesses/). A hands-on workshop for small business owners: four ready agents (homestay front desk, outbound lead qualifier, plant safety line, a just-for-fun roast agent), an agent canvas worksheet, a prompt template, a demo web app, and a three-step guide to build your own with an AI assistant.
+
+---
+
 ## Integrations
 
 Use Smallest AI with popular frameworks and libraries.

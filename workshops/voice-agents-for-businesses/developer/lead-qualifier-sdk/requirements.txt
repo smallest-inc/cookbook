@@ -1,0 +1,2 @@
+# Needs a newer SDK than the cookbook root (agent versioning branches and webhooks APIs).
+smallestai>=5.14

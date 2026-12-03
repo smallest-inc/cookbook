@@ -1,0 +1,12 @@
+.env
+.env.*
+!.env.example
+!.env.sample
+.vercel/
+node_modules/
+*.csv
+!**/*.example.csv
+__pycache__/
+.DS_Store
+agents/*.lock.json
+.agent.json

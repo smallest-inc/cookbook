@@ -1,0 +1,562 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voice Agents for Businesses · Smallest AI</title>
+<link rel="icon" href="smallest-mark.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #010101; --gray-600: #525252; --gray-500: #737373; --gray-400: #a1a1a1;
+    --gray-300: #d4d4d4; --gray-200: #e5e5e5; --gray-100: #f5f5f5; --gray-50: #fafafa; --white: #fff;
+    --accent: #8e1b4f; --accent-soft: #fde4ee; --fade: 350ms;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body { font-family: "Geist", system-ui, -apple-system, sans-serif; color: var(--ink); background: var(--white); -webkit-font-smoothing: antialiased; }
+  button, input { font-family: inherit; }
+
+  /* Top bar */
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 20px 32px; border-bottom: 1px solid var(--gray-200); flex-wrap: wrap; }
+  .top img { height: 26px; display: block; }
+  .switch { display: inline-flex; padding: 4px; gap: 4px; background: var(--gray-100); border-radius: 12px; flex-wrap: wrap; }
+  .switch button { border: 0; background: transparent; color: var(--gray-500); font-size: 14px; font-weight: 500; padding: 8px 16px; border-radius: 8px; cursor: pointer; }
+  .switch button[aria-selected="true"] { background: var(--white); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+  .switch.locked { opacity: .45; pointer-events: none; }
+  .event { font-size: 13px; color: var(--gray-500); }
+
+  /* Header */
+  header { max-width: 1280px; margin: 0 auto; padding: 36px 32px 0; }
+  .brandline { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .brandline h1 { margin: 0; font-size: 32px; line-height: 40px; font-weight: 600; letter-spacing: -0.01em; }
+  .pill { font-size: 12px; line-height: 22px; padding: 0 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-weight: 500; }
+  .sub { margin: 4px 0 0; color: var(--gray-500); font-size: 15px; }
+  .framing { margin: 14px 0 0; font-size: 17px; line-height: 26px; color: var(--gray-600); max-width: 860px; }
+
+  main { max-width: 1280px; margin: 0 auto; padding: 32px 32px 56px; display: grid; grid-template-columns: minmax(280px, 1fr) minmax(0, 2.3fr); gap: 48px; align-items: start; }
+  .left { display: flex; flex-direction: column; align-items: center; position: sticky; top: 24px; }
+
+  /* Orb */
+  .orb { position: relative; width: 250px; height: 250px; border-radius: 50%; overflow: hidden; border: 0; padding: 0; cursor: pointer; transition: transform 300ms ease; flex: none; display: grid; place-items: center; }
+  .orb:hover { transform: scale(1.02); }
+  .orb:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+  .orb.in-call { cursor: default; transform: none; }
+  .orb.speaking { animation: breathe 1.6s ease-in-out infinite; }
+  @keyframes breathe { 0%,100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+  .orb canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .orb .shade { position: absolute; inset: 0; background: rgba(1,1,1,.12); }
+  .orb .label { position: relative; z-index: 1; color: var(--white); font-size: 20px; font-weight: 500; text-shadow: 0 4px 12px rgba(1,1,1,.2); pointer-events: none; }
+  .hint { margin-top: 12px; font-size: 13px; color: var(--gray-400); }
+  .status { margin-top: 14px; min-height: 20px; font-size: 14px; color: var(--gray-500); text-align: center; }
+  .status.error { color: #b91c1c; }
+  .controls { display: flex; gap: 8px; margin-top: 16px; }
+  .controls[hidden] { display: none; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 120px; height: 42px; padding: 0 16px; border: 0; border-radius: 12px; font-size: 13px; font-weight: 500; cursor: pointer; }
+  .btn svg { width: 16px; height: 16px; }
+  .btn-secondary { background: var(--gray-100); color: var(--ink); }
+  .btn-secondary:hover { background: var(--gray-200); }
+  .btn-primary { background: var(--ink); color: var(--white); }
+  .btn-primary:hover { background: #262626; }
+  .btn:disabled { opacity: .5; cursor: default; }
+
+  .phonebox { margin-top: 28px; width: 100%; max-width: 300px; background: var(--gray-50); border: 1px solid var(--gray-200); border-radius: 16px; padding: 14px; }
+  .phonebox h4 { margin: 0 0 8px; font-size: 14px; font-weight: 500; }
+  .phonebox p { margin: 0 0 10px; font-size: 13px; color: var(--gray-500); line-height: 18px; }
+  .phonebox .row { display: flex; gap: 8px; }
+  .phonebox input { flex: 1; min-width: 0; height: 40px; border: 1px solid var(--gray-300); border-radius: 10px; padding: 0 10px; font-size: 14px; }
+
+  /* Right */
+  .tabs { display: inline-flex; padding: 4px; gap: 4px; background: var(--gray-100); border-radius: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+  .tab { border: 0; background: transparent; color: var(--gray-500); font-size: 14px; font-weight: 500; padding: 8px 16px; border-radius: 8px; cursor: pointer; }
+  .tab[aria-selected="true"] { background: var(--white); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+  .tab:disabled { opacity: .5; cursor: default; }
+  .pane[hidden] { display: none; }
+  h3 { margin: 0; font-size: 16px; font-weight: 500; line-height: 24px; }
+  h3 .muted { color: var(--gray-400); font-weight: 400; }
+  .grid2 { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 12px; }
+  .card { background: var(--gray-100); border-radius: 16px; padding: 18px 20px; }
+  .card + .card, .grid2 + .card { margin-top: 12px; }
+  .grid2 .card + .card { margin-top: 0; }
+  dl.kv { display: grid; grid-template-columns: max-content 1fr; gap: 8px 18px; margin: 12px 0 0; font-size: 15px; }
+  dl.kv dt { color: var(--gray-500); }
+  dl.kv dd { margin: 0; font-weight: 500; }
+  .lead label { display: grid; grid-template-columns: 90px 1fr; align-items: center; gap: 12px; margin-top: 8px; font-size: 14px; color: var(--gray-500); }
+  .lead input { height: 36px; border: 1px solid var(--gray-300); border-radius: 8px; padding: 0 10px; font-size: 14px; background: var(--white); color: var(--ink); }
+  .ba { display: grid; gap: 10px; margin-top: 12px; }
+  .ba div { padding: 10px 12px; border-radius: 12px; background: var(--white); font-size: 14px; line-height: 20px; }
+  .ba b { display: block; font-size: 12px; font-weight: 500; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 2px; }
+  .ba .b b { color: #b91c1c; } .ba .a b { color: #15803d; }
+  ul.points { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; column-gap: 24px; }
+  ul.points li { position: relative; padding: 5px 0 5px 22px; font-size: 15px; line-height: 22px; color: var(--gray-600); }
+  ul.points li::before { content: ""; position: absolute; left: 2px; top: 13px; width: 8px; height: 8px; border-radius: 2px; background: var(--accent); }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .chip { padding: 6px 12px; border-radius: 999px; background: var(--white); border: 1px solid var(--gray-200); font-size: 14px; color: var(--gray-600); }
+
+  .log { margin-top: 12px; max-height: 560px; min-height: 360px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding: 4px; }
+  .empty { margin: auto 0; text-align: center; font-size: 14px; color: var(--gray-400); }
+  .msg { display: flex; flex-direction: column; max-width: 85%; }
+  .msg .who { font-size: 12px; color: var(--gray-400); margin-bottom: 4px; }
+  .msg .text { font-size: 16px; line-height: 24px; padding: 10px 14px; border-radius: 16px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .msg.assistant { align-self: flex-start; }
+  .msg.assistant .text { background: var(--gray-100); border-top-left-radius: 6px; }
+  .msg.user { align-self: flex-end; align-items: flex-end; }
+  .msg.user .text { background: var(--ink); color: var(--white); border-top-right-radius: 6px; }
+  .msg.live .text { opacity: .7; }
+
+  .oc-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .oc-status { font-size: 12px; color: var(--gray-400); }
+  .oc-key, .oc-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+  .metric { background: var(--gray-100); border-radius: 14px; padding: 12px 14px; }
+  .metric .k { font-size: 13px; color: var(--gray-500); }
+  .metric .v { margin-top: 4px; font-size: 16px; font-weight: 500; overflow-wrap: anywhere; }
+  .metric .v.empty { color: var(--gray-400); font-weight: 400; }
+  .metric .c { margin-top: 2px; font-size: 12px; color: var(--gray-400); }
+  .oc-key .metric { background: var(--accent-soft); }
+  .oc-key .metric .v { font-size: 18px; }
+  .metric.hot .v { color: #b91c1c; } .metric.warm .v { color: #b45309; } .metric.cold .v { color: #1d4ed8; }
+  .spinner { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--gray-300); border-top-color: var(--ink); display: inline-block; vertical-align: -2px; margin-right: 8px; animation: spin .9s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  table.leads { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14px; }
+  table.leads th { text-align: left; font-weight: 500; color: var(--gray-500); padding: 8px; border-bottom: 1px solid var(--gray-200); }
+  table.leads td { padding: 8px; border-bottom: 1px solid var(--gray-100); vertical-align: top; }
+  table.leads tr.new td { background: #fefce8; }
+  .temp { padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 500; }
+  .temp.hot { background: #fde2e1; color: #b91c1c; } .temp.warm { background: #fff4d6; color: #b45309; } .temp.cold { background: #e8f0fe; color: #1d4ed8; }
+  .tablewrap { overflow-x: auto; }
+
+  @media (max-width: 960px) {
+    main { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+    .left { position: static; }
+    .grid2, ul.points { grid-template-columns: minmax(0, 1fr); }
+    .oc-key, .oc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 480px) {
+    .top, header, main { padding-left: 16px; padding-right: 16px; }
+    .orb { width: 210px; height: 210px; }
+    .oc-key, .oc-grid { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (prefers-reduced-motion: reduce) { .orb, .orb:hover { transition: none; transform: none; } .orb.speaking { animation: none; } }
+</style>
+</head>
+<body>
+
+<div class="top">
+  <img src="smallest-logo.svg" alt="Smallest AI">
+  <div class="switch" id="switch" role="tablist" aria-label="Use case"></div>
+  <span class="event">U.S.-India SI Gateway · Goa · 4 Dec 2026</span>
+</div>
+
+<header>
+  <div class="brandline"><h1 id="brand"></h1><span class="pill" id="tag"></span></div>
+  <p class="sub" id="sub"></p>
+  <p class="framing" id="framing"></p>
+</header>
+
+<main>
+  <section class="left">
+    <button class="orb" id="orb" aria-label="Talk to the agent">
+      <canvas id="orbCanvas"></canvas><span class="shade"></span><span class="label" id="orbLabel">Talk</span>
+    </button>
+    <div class="hint" id="hint">Click to talk in the browser</div>
+    <div class="status" id="status" aria-live="polite"></div>
+    <div class="controls" id="controls" hidden>
+      <button class="btn btn-secondary" id="muteBtn" aria-pressed="false"><span id="muteLabel">Mute</span></button>
+      <button class="btn btn-primary" id="endBtn">End call</button>
+    </div>
+    <div class="phonebox" id="phonebox" hidden>
+      <h4>Or get a real phone call</h4>
+      <p>The agent calls this number, as it would call a new lead.</p>
+      <div class="row">
+        <input id="phone" type="tel" inputmode="tel" placeholder="+91 98XXXXXXXX" autocomplete="tel">
+        <button class="btn btn-primary" id="callBtn" style="min-width:auto">Call me</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="right">
+    <div class="tabs" role="tablist" aria-label="View">
+      <button class="tab" role="tab" data-tab="scenario" aria-selected="true">Scenario</button>
+      <button class="tab" role="tab" data-tab="live" aria-selected="false">Live transcript</button>
+      <button class="tab" role="tab" data-tab="outcome" aria-selected="false">After the call</button>
+      <button class="tab" role="tab" data-tab="leads" aria-selected="false" hidden id="leadsTab">Lead sheet</button>
+    </div>
+    <div class="pane" id="pane-scenario"></div>
+    <div class="pane" id="pane-live" hidden aria-live="polite">
+      <h3>Live transcript <span class="muted" id="liveWho"></span></h3>
+      <div class="log" id="log"><div class="empty" id="empty">Start a call. The conversation appears here.</div></div>
+    </div>
+    <div class="pane" id="pane-outcome" hidden aria-live="polite">
+      <div class="oc-head"><h3>After the call <span class="muted">· filled in automatically</span></h3><span class="oc-status" id="ocStatus"></span></div>
+      <div id="ocBody"><p class="empty" style="margin-top:24px">The summary and extracted fields appear here when a call ends.</p></div>
+    </div>
+    <div class="pane" id="pane-leads" hidden>
+      <div class="oc-head"><h3>Sales lead sheet <span class="muted">· Google Sheets, written by the agent</span></h3><button class="btn btn-secondary" id="refreshLeads" style="min-width:auto;height:34px">Refresh</button></div>
+      <div id="leadsBody"></div>
+    </div>
+  </section>
+</main>
+
+<script src="usecases.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@smallest-ai/agent-sdk@0.4.0/dist/agent-sdk.browser.js"></script>
+<script>
+(() => {
+  const UC = window.USECASES;
+  // Save ?pin= before setUseCase() rewrites the URL, so "Call me" and replays can send it later.
+  try { const p0 = new URLSearchParams(location.search).get("pin"); if (p0) localStorage.setItem("demoPin", p0); } catch {}
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const params = new URLSearchParams(location.search);
+  let uc = UC[params.get("uc")] ? params.get("uc") : "homestay";
+  let state = "idle"; // idle | connecting | live | ending | phone
+  let agent = null, muted = false, callId = null, callSig = null, wasLive = false, pollRun = 0, knownLeads = new Set();
+
+  // Orb: WebGL moving gradient
+  function createOrb(canvas) {
+    const gl = canvas.getContext("webgl", { premultipliedAlpha: false, antialias: true });
+    const hexToRgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+    let from = null, to = null, mix = 1, mixStart = 0;
+    let elapsed = 0, last = 0;   // animation clock: advances at a constant rate
+
+    if (!gl) {
+      // Fallback: static CSS gradient
+      return {
+        setPalette(p) {
+          canvas.parentElement.style.background =
+            `radial-gradient(circle at 30% 25%, ${p[3]} 0%, ${p[2]} 30%, ${p[1]} 60%, ${p[0]} 100%)`;
+        },
+        setEnergy() {},
+      };
+    }
+
+    const vs = `attribute vec2 a; void main(){ gl_Position = vec4(a, 0.0, 1.0); }`;
+    const fs = `
+      precision highp float;
+      uniform vec2 uRes; uniform float uTime; uniform float uMix;
+      uniform vec3 uA0, uA1, uA2, uA3, uB0, uB1, uB2, uB3;
+      vec3 mod289(vec3 x){ return x - floor(x * (1.0/289.0)) * 289.0; }
+      vec2 mod289(vec2 x){ return x - floor(x * (1.0/289.0)) * 289.0; }
+      vec3 permute(vec3 x){ return mod289(((x*34.0)+1.0)*x); }
+      float snoise(vec2 v){
+        const vec4 C = vec4(0.211324865405187, 0.366025403784439, -0.577350269189626, 0.024390243902439);
+        vec2 i = floor(v + dot(v, C.yy)); vec2 x0 = v - i + dot(i, C.xx);
+        vec2 i1 = (x0.x > x0.y) ? vec2(1.0, 0.0) : vec2(0.0, 1.0);
+        vec4 x12 = x0.xyxy + C.xxzz; x12.xy -= i1; i = mod289(i);
+        vec3 p = permute(permute(i.y + vec3(0.0, i1.y, 1.0)) + i.x + vec3(0.0, i1.x, 1.0));
+        vec3 m = max(0.5 - vec3(dot(x0,x0), dot(x12.xy,x12.xy), dot(x12.zw,x12.zw)), 0.0);
+        m = m*m; m = m*m;
+        vec3 x = 2.0 * fract(p * C.www) - 1.0; vec3 h = abs(x) - 0.5;
+        vec3 ox = floor(x + 0.5); vec3 a0 = x - ox;
+        m *= 1.79284291400159 - 0.85373472095314 * (a0*a0 + h*h);
+        vec3 g; g.x = a0.x * x0.x + h.x * x0.y; g.yz = a0.yz * x12.xz + h.yz * x12.yw;
+        return 130.0 * dot(m, g);
+      }
+      float fbm(vec2 p){ float f = 0.0, a = 0.5; for (int i = 0; i < 4; i++){ f += a * snoise(p); p *= 2.02; a *= 0.5; } return f; }
+      vec3 ramp(float n, vec3 c0, vec3 c1, vec3 c2, vec3 c3){
+        vec3 c = mix(c0, c1, smoothstep(0.0, 0.38, n));
+        c = mix(c, c2, smoothstep(0.38, 0.66, n));
+        return mix(c, c3, smoothstep(0.66, 0.95, n));
+      }
+      void main(){
+        vec2 p = (gl_FragCoord.xy / uRes) * 2.0 - 1.0;
+        float t = uTime * 0.08;   // constant speed, same for both agents
+        vec2 q = vec2(snoise(p * 0.24 + vec2(t, -t * 0.5)), snoise(p * 0.24 + vec2(-t * 0.7, t) + 5.2));
+        float n = snoise(p * 0.3 + q * 0.9 + vec2(t * 0.3, -t * 0.2));
+        n += 0.12 * snoise(p * 0.7 - q * 0.5 + vec2(-t * 0.4, t * 0.25));
+        n = smoothstep(-0.8, 0.8, n);
+        vec3 a = ramp(n, uA0, uA1, uA2, uA3);
+        vec3 b = ramp(n, uB0, uB1, uB2, uB3);
+        vec3 col = mix(a, b, uMix);
+        float r = length(p);
+        float hl = smoothstep(0.75, 0.0, length(p - vec2(-0.32, 0.38)));
+        col = mix(col, vec3(1.0), hl * 0.35);
+        vec3 edge = mix(uA0, uB0, uMix) * 0.55;
+        col = mix(col, edge, smoothstep(0.62, 1.02, r) * 0.65);
+        gl_FragColor = vec4(col, 1.0);
+      }`;
+
+    const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
+    const prog = gl.createProgram();
+    gl.attachShader(prog, sh(gl.VERTEX_SHADER, vs));
+    gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, fs));
+    gl.linkProgram(prog);
+    gl.useProgram(prog);
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(prog, "a");
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    const U = (n) => gl.getUniformLocation(prog, n);
+    const uRes = U("uRes"), uTime = U("uTime"), uMix = U("uMix");
+    const uA = ["uA0", "uA1", "uA2", "uA3"].map(U), uB = ["uB0", "uB1", "uB2", "uB3"].map(U);
+
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.round(canvas.clientWidth * dpr), h = Math.round(canvas.clientHeight * dpr);
+      if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+      gl.viewport(0, 0, canvas.width, canvas.height);
+    }
+
+    function frame(now) {
+      resize();
+      const m = Math.min(1, (now - mixStart) / 700);
+      mix = m < 1 ? m * m * (3 - 2 * m) : 1;
+      // Advance by real frame time, capped so a stalled or backgrounded tab never makes it jump ahead
+      const dt = last ? Math.min((now - last) / 1000, 0.05) : 0;
+      last = now; elapsed += dt;
+      uA.forEach((u, i) => gl.uniform3fv(u, from[i]));
+      uB.forEach((u, i) => gl.uniform3fv(u, to[i]));
+      gl.uniform2f(uRes, canvas.width, canvas.height);
+      gl.uniform1f(uTime, elapsed);
+      gl.uniform1f(uMix, mix);
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
+      requestAnimationFrame(frame);
+    }
+
+    return {
+      setPalette(p, instant) {
+        const next = p.map(hexToRgb);
+        if (instant || !to) { from = next; to = next; mix = 1; mixStart = -1e9; requestAnimationFrame(frame); return; }
+        // blend from whatever is currently on screen
+        from = from.map((c, i) => c.map((v, k) => v + (to[i][k] - v) * mix));
+        to = next; mixStart = performance.now();
+      },
+      setEnergy() {},   // speed intentionally never changes
+    };
+  }
+
+  const orb = createOrb($("orbCanvas"));
+
+  // ---------------- Use case rendering ----------------
+  function renderSwitch() {
+    $("switch").innerHTML = Object.entries(UC).map(([id, u]) =>
+      `<button role="tab" data-uc="${id}" aria-selected="${id === uc}">${esc(u.tab)}</button>`).join("");
+    $("switch").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => { if (state === "idle") setUseCase(b.dataset.uc); }));
+  }
+  function setUseCase(id, instant) {
+    uc = id;
+    const u = UC[id];
+    history.replaceState(null, "", "?uc=" + id);
+    document.documentElement.style.setProperty("--accent", u.palette[1]);
+    document.documentElement.style.setProperty("--accent-soft", u.palette[3]);
+    orb.setPalette(u.palette, instant);
+    $("brand").textContent = u.brand; $("tag").textContent = u.tag; $("sub").textContent = u.sub; $("framing").textContent = u.framing;
+    $("orbLabel").textContent = "Talk to " + u.agent;
+    $("liveWho").textContent = "· " + u.agent + ", " + u.brand;
+    $("phonebox").hidden = id !== "cashew";
+    $("leadsTab").hidden = id !== "cashew";
+    $("hint").textContent = id === "cashew" ? "Click to role-play the lead in the browser" : "Click to talk in the browser";
+    renderScenario(u);
+    clearLog();
+    $("ocBody").innerHTML = '<p class="empty" style="margin-top:24px">The summary and extracted fields appear here when a call ends.</p>';
+    $("ocStatus").textContent = "";
+    renderSwitch();
+    selectTab("scenario");
+  }
+  function renderScenario(u) {
+    let top = "";
+    if (u.lead) {
+      top = `<div class="card lead"><h3>${esc(u.lead.title)} <span class="muted">· edit to personalise the call</span></h3>` +
+        u.lead.fields.map(([k, label, v]) => `<label>${esc(label)}<input data-var="${k}" value="${esc(v)}"></label>`).join("") + `</div>`;
+    } else {
+      top = `<div class="card"><h3>${esc(u.business.title)}</h3><dl class="kv">` +
+        u.business.rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("") + `</dl></div>`;
+    }
+    const ba = `<div class="card"><h3>Why it matters</h3><div class="ba"><div class="b"><b>Today</b>${esc(u.problem.before)}</div><div class="a"><b>With the agent</b>${esc(u.problem.after)}</div></div></div>`;
+    const level = u.levels ? `<div class="card"><h3>Roast level</h3><div class="chips">` +
+      u.levels.map(([v, label], i) => `<label class="chip" style="cursor:pointer"><input type="radio" name="roast_level" data-var="roast_level" value="${esc(v)}"${i === 0 ? " checked" : ""}> ${esc(label)}</label>`).join("") + `</div></div>` : "";
+    $("pane-scenario").innerHTML = level +
+      `<div class="grid2">${top}${ba}</div>` +
+      `<div class="card"><h3>On the call, ${esc(u.agent)} will</h3><ul class="points">${u.does.map((d) => `<li>${esc(d)}</li>`).join("")}</ul></div>` +
+      `<div class="card"><h3>Try saying</h3><div class="chips">${u.try.map((t) => `<span class="chip">${esc(t)}</span>`).join("")}</div></div>`;
+  }
+  function leadVars() {
+    const out = {};
+    document.querySelectorAll("#pane-scenario [data-var]").forEach((i) => { if (i.type === "radio" && !i.checked) return; if (i.value.trim()) out[i.dataset.var] = i.value.trim(); });
+    return out;
+  }
+
+  // ---------------- Tabs + status ----------------
+  const tabs = document.querySelectorAll(".right .tab");
+  function selectTab(name) {
+    ["scenario", "live", "outcome", "leads"].forEach((p) => { $("pane-" + p).hidden = p !== name; });
+    tabs.forEach((t) => t.setAttribute("aria-selected", String(t.dataset.tab === name)));
+    if (name === "leads") loadLeads();
+  }
+  tabs.forEach((t) => t.addEventListener("click", () => { if (!t.disabled) selectTab(t.dataset.tab); }));
+  function setStatus(text, isError) { $("status").textContent = text; $("status").classList.toggle("error", !!isError); }
+  function lockSwitch(on) { $("switch").classList.toggle("locked", on); }
+
+  // ---------------- Transcript ----------------
+  const live = { user: null, assistant: null };
+  function clearLog() { $("log").innerHTML = '<div class="empty" id="empty">Start a call. The conversation appears here.</div>'; live.user = live.assistant = null; }
+  function bubble(role) {
+    const e = $("empty"); if (e) e.remove();
+    const w = document.createElement("div");
+    w.className = `msg ${role} live`;
+    w.innerHTML = `<span class="who">${role === "user" ? "Caller" : esc(UC[uc].agent)}</span><div class="text"></div>`;
+    $("log").appendChild(w); return w;
+  }
+  const scrollDown = () => { $("log").scrollTop = $("log").scrollHeight; };
+  function onDelta(role, text) { if (!text || (role !== "user" && role !== "assistant")) return; if (!live[role]) live[role] = bubble(role); live[role].querySelector(".text").textContent = text; scrollDown(); }
+  function onFinal(role, text) {
+    if (role !== "user" && role !== "assistant") return;
+    if (!text) { if (live[role]) { live[role].remove(); live[role] = null; } return; }
+    const el = live[role] || bubble(role); el.querySelector(".text").textContent = text; el.classList.remove("live"); live[role] = null; scrollDown();
+  }
+
+  // ---------------- Outcome ----------------
+  const isEmpty = (v) => v === undefined || v === null || v === "" || /^(unknown|none|n\/a|null|not_discussed)$/i.test(String(v));
+  function fmt(v) {
+    if (v === true) return "Yes"; if (v === false) return "No";
+    if (Array.isArray(v)) return v.map(fmt).join(", ");
+    const s = String(v);
+    if (/^[a-z0-9_]+$/.test(s)) { const t = s.replace(/_/g, " "); return t.charAt(0).toUpperCase() + t.slice(1); }
+    if (/^\d{4}-\d{2}-\d{2}T/.test(s)) { const d = new Date(s); if (!isNaN(d)) return d.toLocaleDateString("en-IN", { day: "numeric", month: "short" }); }
+    return s;
+  }
+  function metricCard(id, m) {
+    const L = UC[uc].metrics.labels;
+    const empty = !m || isEmpty(m.value);
+    const cls = !empty && ["lead_temperature", "severity"].includes(id) ? " " + String(m.value) : "";
+    const conf = !empty && typeof m.confidence === "number" ? `<div class="c">${Math.round(m.confidence * 100)}% confidence</div>` : "";
+    const tip = m && m.reasoning ? ` title="${esc(m.reasoning)}"` : "";
+    return `<div class="metric${cls}"${tip}><div class="k">${esc(L[id] || fmt(id))}</div><div class="v${empty ? " empty" : ""}">${esc(empty ? "Not captured" : fmt(m.value))}</div>${conf}</div>`;
+  }
+  function renderOutcome(data) {
+    const M = UC[uc].metrics, by = {};
+    (data.metrics || []).forEach((m) => { by[m.id] = m; });
+    const rest = Object.keys(M.labels).filter((id) => !M.key.includes(id) && by[id]);
+    $("ocBody").innerHTML =
+      (data.summary ? `<div class="card" style="margin-top:12px"><h3>Summary</h3><p style="margin:6px 0 0;font-size:15px;line-height:23px">${esc(data.summary)}</p></div>` : "") +
+      `<div class="oc-key">${M.key.map((id) => metricCard(id, by[id])).join("")}</div>` +
+      `<div class="oc-grid">${rest.map((id) => metricCard(id, by[id])).join("")}</div>`;
+    $("ocStatus").textContent = data.callId || "";
+    if ((!$("log").querySelector(".msg")) && data.transcript && data.transcript.length) {
+      data.transcript.forEach((t) => onFinal(t.role === "user" ? "user" : "assistant", t.text));
+    }
+  }
+  async function fetchOutcome(delay, waitingText) {
+    const run = ++pollRun;
+    $("ocStatus").textContent = "";
+    $("ocBody").innerHTML = `<p class="empty" style="margin-top:24px"><span class="spinner"></span>${esc(waitingText || "Call ended. Reading the conversation…")}</p>`;
+    selectTab("outcome");
+    await new Promise((r) => setTimeout(r, delay));
+    for (let i = 0; i < 60 && run === pollRun; i++) {
+      try {
+        const r = await fetch(`/api/outcome?usecase=${uc}` + (callId ? "&callId=" + encodeURIComponent(callId) + (callSig ? "&sig=" + callSig : "") : ""), { headers: { "x-demo-pin": demoPin() } });
+        const data = await r.json();
+        if (run !== pollRun) return;
+        if (!r.ok) throw new Error(data.error || "Could not load the result");
+        if (data.ready) { renderOutcome(data); if (state === "phone") endPhone(); if (uc === "cashew") setTimeout(loadLeads, 1500); return; }
+      } catch (e) { if (i >= 3) { $("ocBody").innerHTML = `<p class="empty status error" style="margin-top:24px">${esc(e.message)}</p>`; if (state === "phone") endPhone(); return; } }
+      await new Promise((r) => setTimeout(r, 5000));
+    }
+    if (run === pollRun) { $("ocBody").innerHTML = '<p class="empty" style="margin-top:24px">Still processing. Check the call in the Atoms dashboard.</p>'; if (state === "phone") endPhone(); }
+  }
+
+  // ---------------- Lead sheet ----------------
+  async function loadLeads() {
+    if (uc !== "cashew") return;
+    try {
+      const r = await fetch("/api/leads", { headers: { "x-demo-pin": demoPin() } }); const data = await r.json();
+      if (!data.configured) { $("leadsBody").innerHTML = '<p class="empty" style="margin-top:24px">Connect a Google Sheet (LEAD_SHEET_URL) to show leads here.</p>'; return; }
+      if (!data.leads.length) { $("leadsBody").innerHTML = '<p class="empty" style="margin-top:24px">No leads yet. They appear here as calls finish.</p>'; return; }
+      const rows = data.leads.map((l) => {
+        const key = String(l.received_at) + l.company; const isNew = knownLeads.size && !knownLeads.has(key); knownLeads.add(key);
+        const t = String(l.lead_temperature || "").toLowerCase();
+        return `<tr class="${isNew ? "new" : ""}"><td>${esc(new Date(l.received_at).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }))}</td><td><b>${esc(l.company)}</b><br><span style="color:var(--gray-500)">${esc(l.lead_name)} · ${esc(l.city)}</span></td><td>${esc(l.products)}<br><span style="color:var(--gray-500)">${esc(l.quantity)}</span></td><td>${esc(fmt(l.buyer_type))}</td><td><span class="temp ${esc(t)}">${esc(fmt(t))}</span></td><td>${esc(fmt(l.next_step))}</td></tr>`;
+      }).join("");
+      $("leadsBody").innerHTML = `<div class="tablewrap"><table class="leads"><thead><tr><th>Time</th><th>Lead</th><th>Need</th><th>Buyer</th><th>Temp</th><th>Next step</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    } catch (e) { $("leadsBody").innerHTML = `<p class="empty status error" style="margin-top:24px">${esc(e.message)}</p>`; }
+  }
+  $("refreshLeads").addEventListener("click", loadLeads);
+
+  // ---------------- Browser call ----------------
+  function setInCallUI(on) { $("controls").hidden = !on; $("orb").classList.toggle("in-call", on); $("phonebox").querySelectorAll("input,button").forEach((e) => { e.disabled = on; }); lockSwitch(on); }
+  function setMuted(m) { muted = m; $("muteBtn").setAttribute("aria-pressed", String(m)); $("muteLabel").textContent = m ? "Unmute" : "Mute"; }
+
+  async function startCall() {
+    if (state !== "idle") return;
+    state = "connecting"; clearLog(); pollRun++; callId = null; callSig = null; wasLive = false;
+    setMuted(false); setInCallUI(true); $("muteBtn").disabled = true; selectTab("live"); setStatus("Connecting…");
+    try {
+      const r = await fetch("/api/token", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ usecase: uc, variables: leadVars() }) });
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok || !data.token) throw new Error(data.error || "Could not start the call");
+      if (state !== "connecting") return;
+      callId = data.callId || null; callSig = data.callSig || null;
+      const a = new AtomsSdk.AtomsAgent({ apiKey: data.token, agentId: data.agentId });
+      agent = a; const mine = () => agent === a;
+      a.on("session_started", () => { if (mine() && state === "live") setStatus(muted ? "Muted" : "Listening"); });
+      a.on("agent_start_talking", () => { if (!mine() || state !== "live") return; $("orb").classList.add("speaking"); setStatus(UC[uc].agent + " is speaking"); });
+      a.on("agent_stop_talking", () => { if (!mine() || state !== "live") return; $("orb").classList.remove("speaking"); setStatus(muted ? "Muted" : "Listening"); });
+      a.on("transcript_delta", (e) => { if (mine()) onDelta(e.role, e.text); });
+      a.on("transcript", (e) => { if (mine()) onFinal(e.role, e.text); });
+      a.on("error", (e) => console.warn("[agent]", e.code, e.message));
+      a.on("session_ended", () => { if (mine()) resetUI(); });
+      await a.connect();
+      if (!mine() || state !== "connecting") { try { a.disconnect(); } catch {} return; }
+      if (a.ws) a.ws.addEventListener("message", (ev) => { // SDK 0.4.0 does not surface transcript.delta yet
+        if (!mine() || typeof ev.data !== "string") return;
+        try { const m = JSON.parse(ev.data); if (m.type === "transcript.delta") onDelta(m.role, m.text); } catch {}
+      });
+      state = "live"; wasLive = true; $("muteBtn").disabled = false; setStatus("Listening");
+    } catch (err) {
+      console.error(err);
+      const msg = /permission|denied|NotAllowed/i.test(String(err && (err.name + err.message))) ? "Microphone access is needed to talk to the agent."
+        : (err && err.message && err.message !== "WebSocket connection failed" ? err.message : "Couldn't connect. Please try again.");
+      resetUI(msg);
+    }
+  }
+  function endCall() { if (state !== "live" && state !== "connecting") return; state = "ending"; try { agent && agent.disconnect(); } catch {} resetUI(); }
+  function resetUI(errorMsg) {
+    if (state === "idle" && !errorMsg) return;
+    state = "idle"; agent = null; $("orb").classList.remove("speaking"); setInCallUI(false);
+    if (wasLive && !errorMsg) { wasLive = false; fetchOutcome(12000); }
+    setStatus(errorMsg || "", !!errorMsg); setMuted(false);
+  }
+
+  // ---------------- Phone call (cashew) ----------------
+  // Demo PIN for phone calls: open the page once with ?pin=XXXX, it is remembered on this device.
+  function demoPin() {
+    const q = new URLSearchParams(location.search).get("pin");
+    try { if (q) localStorage.setItem("demoPin", q); return q || localStorage.getItem("demoPin") || ""; } catch { return q || ""; }
+  }
+  async function startPhone() {
+    if (state !== "idle") return;
+    const phone = $("phone").value.trim();
+    state = "phone"; setInCallUI(true); $("controls").hidden = true; clearLog(); pollRun++; callId = null; callSig = null;
+    setStatus("Placing the call…");
+    try {
+      const r = await fetch("/api/outbound", { method: "POST", headers: { "Content-Type": "application/json", "x-demo-pin": demoPin() }, body: JSON.stringify({ usecase: uc, phone, variables: leadVars() }) });
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(data.error || "Could not place the call");
+      callId = data.callId || null; callSig = data.callSig || null;
+      setStatus("Your phone is ringing. Pick up and talk to Arjun.");
+      fetchOutcome(20000, "Call in progress. The result appears here when the call ends.");
+    } catch (e) { state = "idle"; setInCallUI(false); setStatus(e.message, true); }
+  }
+  function endPhone() { state = "idle"; setInCallUI(false); setStatus(""); }
+
+  $("orb").addEventListener("click", startCall);
+  $("endBtn").addEventListener("click", endCall);
+  $("callBtn").addEventListener("click", startPhone);
+  $("muteBtn").addEventListener("click", () => {
+    if (!agent || state !== "live") return;
+    if (muted) { agent.unmute(); setMuted(false); setStatus("Listening"); } else { agent.mute(); setMuted(true); setStatus("Muted"); }
+  });
+  window.addEventListener("beforeunload", () => { try { agent && agent.disconnect(); } catch {} });
+
+  setUseCase(uc, true);
+  // ?uc=cashew&outcome=latest (or a call id) replays a past call's result, handy if Wi-Fi drops.
+  const past = params.get("outcome");
+  if (past) { callId = past === "latest" ? null : past; fetchOutcome(0, "Loading the last call…"); }
+})();
+</script>
+</body>
+</html>
