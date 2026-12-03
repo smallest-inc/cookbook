@@ -12,12 +12,31 @@ All businesses are fictional. The prompts and settings are real and tested on ph
 3. Agents > Start from scratch, single prompt. Paste the [prompt template](handout/PROMPT_TEMPLATE.md) and fill the brackets from your canvas, or copy one of the finished prompts below and change it to your business.
 4. Pick a voice, add your languages, and test with Test agent > Webcall.
 5. Fix what you hear with the [settings cheat sheet](handout/SETTINGS_CHEATSHEET.md). Change one setting at a time. Press Publish to make changes live.
-6. Connect a phone number (inbound), or upload a lead list to Campaigns (outbound).
+6. Connect a phone number (see below) for incoming calls, or upload a lead list to [Campaigns](https://docs.smallest.ai/voice-agents/telephony/campaigns) for outgoing calls.
 
 **With ChatGPT, Claude or a coding agent, three steps**
-Create an API key, paste [this prompt](handout/BUILD_WITH_AI.md) into your AI assistant, and answer its questions. It writes the agent prompt and creates the agent in your account.
+Paste [this prompt](handout/BUILD_WITH_AI.md) into your AI assistant and answer its questions. A coding agent (Claude Code, Cursor, Codex) creates the agent in your account; it needs an API key from Developer > API Keys in app.smallest.ai. ChatGPT or Claude on the web writes everything for you to paste into app.smallest.ai.
 
 How to write a good voice agent prompt: the [prompting guide](https://docs.smallest.ai/models/llm/prompting-guide).
+
+## Requirements
+
+- An account at [app.smallest.ai](https://app.smallest.ai) (the no-code path needs nothing else)
+- Python 3.10+ for the scripts and the SDK example
+- Node.js 18+ for the demo app
+
+## Structure
+
+```
+voice-agents-for-businesses/
+├── agents/                 # one folder per agent: prompt.md, config.json (+ knowledge/ for Casa Kokum)
+├── handout/                # agent canvas, prompt template, settings cheat sheet, build with AI, printable PDF
+├── demo-app/               # browser demo, phone canvas builder, Vercel functions
+├── integrations/           # Google Sheet lead log (Apps Script)
+├── scripts/                # build_kb.py, build_agents.py
+├── developer/              # lead qualifier with the Python SDK
+└── assets/                 # pronunciation before and after audio
+```
 
 ## Get a phone number
 
@@ -34,7 +53,7 @@ Full guide: [Phone numbers](https://docs.smallest.ai/voice-agents/telephony/phon
 |---|---|---|---|
 | [Casa Kokum front desk](agents/01-casa-kokum-front-desk) | Inbound | Homestay enquiries, answers house questions from a guest guide (knowledge base), holds the room on Google Calendar, emails the confirmation | English, Hindi, Marathi |
 | [Mhadei Cashew lead qualifier](agents/02-mhadei-cashew-lead-qualifier) | Outbound | Calls new enquiries, qualifies them, emails the catalogue, books a sales callback, logs the lead to Google Sheets | English, Hindi, Marathi |
-| [Plant safety line](agents/03-plant-safety-line) | Inbound | Workers report incidents. Calm first aid one step at a time, alerts the control room, emails the ticket | English, Hindi, Marathi |
+| [Plant safety line](agents/03-plant-safety-line) | Inbound | Workers report incidents. Calm first aid one step at a time, tells the worker the control room is alerted, emails the ticket (simulated, see Notes) | English, Hindi, Marathi |
 | [Fausto Uncle](agents/04-goa-roast) | Inbound, just for fun | A Goan uncle who roasts your business (gentle or savage), then gives one real voice agent idea | English, Hindi, Marathi |
 
 Each folder has `prompt.md` (the full prompt, ready to copy) and `config.json` (every setting: voice, languages, turn-taking, pronunciation dictionary, tools, post-call metrics).
@@ -51,7 +70,7 @@ Connect Gmail and Google Calendar under Integrations first if you want the email
 
 ```bash
 export SMALLEST_API_KEY=your-smallest-api-key-here
-export LEAD_WEBHOOK_URL=https://script.google.com/macros/s/.../exec   # optional, see integrations/google-sheet-lead-log
+export LEAD_WEBHOOK_URL=https://script.google.com/macros/s/.../exec   # optional: the Apps Script URL from integrations/google-sheet-lead-log
 python3 scripts/build_kb.py       # uploads the Casa Kokum guest guide to a knowledge base
 python3 scripts/build_agents.py   # creates and publishes the agents from agents/*/
 ```
@@ -68,7 +87,12 @@ cp .env.example .env.local   # add your API key and agent IDs
 npm start                    # http://localhost:3000
 ```
 
-Or deploy it to Vercel with the same environment variables. The API key stays on the server; the browser gets a short-lived, single-use call token. Outbound calls need `DEMO_PIN`, and the canvas builder is off unless `CANVAS_CODE` is set.
+Or deploy it to Vercel with the same environment variables. The API key stays on the server; the browser gets a short-lived, single-use call token.
+
+- `DEMO_PIN` protects phone calls and the "latest call" replay. On Vercel they are refused until it is set. Open the page once with `?pin=<your PIN>`.
+- `LEAD_SHEET_URL` is the same Apps Script URL as `LEAD_WEBHOOK_URL` above. Set `SHARED_SECRET` in the script and add `?key=<secret>` to the URL.
+- The canvas builder is off unless `CANVAS_CODE` is set. It creates agents in your account, so switch it off after your event.
+- Event-specific text lives in `demo-app/index.html` (the header line), `demo-app/usecases.js` (the business cards) and `demo-app/canvas.html` (the consent line). Change it for your own event.
 
 ## For developers
 
@@ -76,6 +100,8 @@ Or deploy it to Vercel with the same environment variables. The API key stays on
 
 ## Notes
 
+- The plant safety line is a demo. The control room alert and ticket number are simulated in the prompt; nothing is sent to a real control room. A real safety line must follow your site's emergency procedures and point to 112.
+- The plant safety prompt was written before the [prompting guide](https://docs.smallest.ai/models/llm/prompting-guide) and uses capitals for emphasis. Follow the guide and the template for new prompts.
 - Konkani is not supported yet. The agents reply in English, Hindi or Marathi.
 - Timezone offsets in agent config are in hours (`5.5` for India).
 - Links in the prompts (payment, catalogue) use `.example` domains. Replace them with your own.

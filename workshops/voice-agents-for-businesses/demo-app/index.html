@@ -205,6 +205,8 @@
 <script>
 (() => {
   const UC = window.USECASES;
+  // Save ?pin= before setUseCase() rewrites the URL, so "Call me" and replays can send it later.
+  try { const p0 = new URLSearchParams(location.search).get("pin"); if (p0) localStorage.setItem("demoPin", p0); } catch {}
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const params = new URLSearchParams(location.search);
@@ -212,7 +214,7 @@
   let state = "idle"; // idle | connecting | live | ending | phone
   let agent = null, muted = false, callId = null, wasLive = false, pollRun = 0, knownLeads = new Set();
 
-  // Orb: WebGL moving gradient (from the Maruti demo UI)
+  // Orb: WebGL moving gradient
   function createOrb(canvas) {
     const gl = canvas.getContext("webgl", { premultipliedAlpha: false, antialias: true });
     const hexToRgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
@@ -446,7 +448,7 @@
     await new Promise((r) => setTimeout(r, delay));
     for (let i = 0; i < 60 && run === pollRun; i++) {
       try {
-        const r = await fetch(`/api/outcome?usecase=${uc}` + (callId ? "&callId=" + encodeURIComponent(callId) : ""));
+        const r = await fetch(`/api/outcome?usecase=${uc}` + (callId ? "&callId=" + encodeURIComponent(callId) : ""), { headers: { "x-demo-pin": demoPin() } });
         const data = await r.json();
         if (run !== pollRun) return;
         if (!r.ok) throw new Error(data.error || "Could not load the result");

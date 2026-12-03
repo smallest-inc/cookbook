@@ -6,10 +6,12 @@ Routes:
                           and pings you on Telegram for hot leads (optional).
   POST /webhooks/atoms    called by Atoms AFTER the call (analytics-completed). Verifies the X-Signature
                           HMAC and appends the summary and metrics to calls.csv.
-  GET  /                  a simple page listing leads and call summaries.
+  GET  /                  a simple page listing leads and call summaries (open http://localhost:8080,
+                          or <PUBLIC_URL>/?key=<TOOL_SECRET> from outside).
 
 No dependencies beyond the Python standard library. Run:
-  export WEBHOOK_SECRET=...            # from Dashboard > Webhooks (optional but recommended)
+  export TOOL_SECRET=...               # any long random string; create_agent.py sends it with every save_lead call
+  export WEBHOOK_SECRET=...            # from Dashboard > Webhooks; unsigned webhooks are rejected without it
   export TELEGRAM_BOT_TOKEN=... TELEGRAM_CHAT_ID=...   # optional hot-lead alerts
   python server.py                     # listens on :8080
   ngrok http 8080                      # gives you the PUBLIC_URL for create_agent.py
@@ -65,7 +67,8 @@ def telegram(text):
 def signature_ok(raw, header):
     secret = os.environ.get("WEBHOOK_SECRET")
     if not secret:
-        return True  # verification off; set WEBHOOK_SECRET in production
+        print("[webhook] rejected: set WEBHOOK_SECRET to the webhook's signing secret")
+        return False
     expected = hmac.new(secret.encode(), raw, hashlib.sha256).hexdigest()
     return hmac.compare_digest(expected, (header or "").strip())
 
@@ -77,10 +80,22 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(json.dumps(body).encode())
 
+    def _body(self, raw):
+        try:
+            body = json.loads(raw or b"{}")
+            return body if isinstance(body, dict) else None
+        except ValueError:
+            return None
+
     def do_POST(self):
         raw = self.rfile.read(int(self.headers.get("Content-Length") or 0))
         if self.path.startswith("/tools/save-lead"):
-            lead = json.loads(raw or b"{}")
+            secret = os.environ.get("TOOL_SECRET", "")
+            if not secret or not hmac.compare_digest(secret, self.headers.get("X-Tool-Secret", "")):
+                return self._json(401, {"error": "missing or wrong X-Tool-Secret"})
+            lead = self._body(raw)
+            if lead is None:
+                return self._json(400, {"error": "body must be a JSON object"})
             lead["received_at"] = datetime.now().isoformat(timespec="seconds")
             append(LEADS, LEAD_COLS, lead)
             if str(lead.get("lead_temperature", "")).lower() == "hot":
@@ -90,7 +105,9 @@ class Handler(BaseHTTPRequestHandler):
         if self.path.startswith("/webhooks/atoms"):
             if not signature_ok(raw, self.headers.get("X-Signature")):
                 return self._json(401, {"error": "bad signature"})
-            event = json.loads(raw or b"{}")
+            event = self._body(raw)
+            if event is None:
+                return self._json(400, {"error": "body must be a JSON object"})
             meta = event.get("metadata", event)
             analytics = meta.get("analytics") or {}
             metrics = {m.get("identifier"): m.get("value") for m in analytics.get("dispositionMetrics", [])}
@@ -100,8 +117,15 @@ class Handler(BaseHTTPRequestHandler):
         self._json(404, {"error": "not found"})
 
     def do_GET(self):
-        if self.path not in ("/", "/index.html"):
+        url = urllib.parse.urlparse(self.path)
+        if url.path not in ("/", "/index.html"):
             return self._json(404, {"error": "not found"})
+        # Requests through a tunnel (ngrok) carry X-Forwarded-For: those need ?key=<TOOL_SECRET>.
+        if self.headers.get("X-Forwarded-For"):
+            key = urllib.parse.parse_qs(url.query).get("key", [""])[0]
+            secret = os.environ.get("TOOL_SECRET", "")
+            if not secret or not hmac.compare_digest(secret, key):
+                return self._json(403, {"error": "open this page on localhost, or add ?key=<TOOL_SECRET>"})
         rows = "".join(
             f"<tr><td>{html.escape(l['received_at'][11:16])}</td><td><b>{html.escape(l['company'])}</b><br>{html.escape(l['lead_name'])}</td>"
             f"<td>{html.escape(l['products'])}<br>{html.escape(l['quantity'])}</td><td>{html.escape(l['lead_temperature'])}</td>"

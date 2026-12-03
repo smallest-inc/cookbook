@@ -1,6 +1,5 @@
 // Server-side calls to the Smallest Atoms API, shared by local-server.js and api/*.js (Vercel).
 // The API key never reaches the browser: the browser gets a short-lived, single-use wct_ token.
-// Based on the Maruti Suzuki demo UI by the Smallest FDE team.
 const BASE = "https://api.smallest.ai/atoms/v1";
 
 // Use cases the browser may start. Set each agent ID in an env var (see .env.example).
@@ -65,10 +64,17 @@ export async function registerCall(usecase, vars) {
 }
 
 // Real outbound phone call (cashew use case only), from one of the org's numbers.
+// DEMO_PIN gates anything that dials a phone or reads past calls. On a hosted deploy (Vercel) with no
+// DEMO_PIN set, those are refused; running locally without a PIN is allowed.
+function pinOk(pin) {
+  const demoPin = (process.env.DEMO_PIN || "").trim();
+  if (!demoPin) return !process.env.VERCEL;
+  return String(pin || "").trim() === demoPin;
+}
+
 export async function outbound(usecase, phone, vars, pin) {
   // DEMO_PIN keeps a public deployment from being used to dial arbitrary numbers.
-  const demoPin = (process.env.DEMO_PIN || "").trim();
-  if (demoPin && String(pin || "").trim() !== demoPin) throw Object.assign(new Error("Phone calls need the demo PIN. Open the page with ?pin=YOUR_PIN once."), { status: 403 });
+  if (!pinOk(pin)) throw Object.assign(new Error("Phone calls need the demo PIN. Open the page with ?pin=YOUR_PIN once."), { status: 403 });
   if (!USECASES[usecase]?.outbound) throw Object.assign(new Error("Phone calls are not enabled for this use case"), { status: 400 });
   const phoneNumber = String(phone || "").replace(/[\s-]/g, "");
   if (!/^\+[1-9]\d{7,14}$/.test(phoneNumber)) throw Object.assign(new Error("Enter the number with country code, like +9198XXXXXXXX"), { status: 400 });
@@ -86,16 +92,21 @@ export async function outbound(usecase, phone, vars, pin) {
 }
 
 // Post-call analytics for a call; falls back to the agent's latest call when no callId is known.
-export async function outcome(usecase, callId) {
+export async function outcome(usecase, callId, pin) {
+  const agentId = agentFor(usecase);
   let id = callId;
   if (!id) {
-    const list = await call(`/conversation?agentIds=${agentFor(usecase)}&page=1&limit=1`);
+    // "Latest call" replay is for the presenter only: it needs the demo PIN.
+    if (!pinOk(pin)) throw Object.assign(new Error("Replaying the latest call needs the demo PIN"), { status: 403 });
+    const list = await call(`/conversation?agentIds=${agentId}&page=1&limit=1`);
     const logs = list?.data?.logs || list?.data || [];
     id = logs[0]?.callId;
     if (!id) return { ready: false, callId: null };
   }
   const json = await call(`/conversation/${encodeURIComponent(id)}`);
   const d = json?.data || json || {};
+  const owner = typeof d.agent === "string" ? d.agent : d.agent?._id || d.agentId;
+  if (owner !== agentId) throw Object.assign(new Error("Call not found"), { status: 404 });
   const pca = d.postCallAnalytics || {};
   const metrics = (pca.dispositionMetrics || []).map((m) => ({
     id: m.identifier, value: m.value, confidence: m.confidence, reasoning: m.reasoning, type: m.dispositionMetricType,
@@ -112,7 +123,10 @@ export async function leads() {
   const r = await fetch(url + (url.includes("?") ? "&" : "?") + "limit=30", { redirect: "follow" });
   const json = await r.json().catch(() => ({}));
   // Contact details people leave on the canvas form stay in the sheet only, never on this public tab.
-  return { configured: true, leads: (json.leads || []).filter((l) => l.source !== CANVAS_SOURCE).slice(0, 8) };
+  // Only the fields the Lead sheet tab shows; phone and email never leave the server.
+  const SHOW = ["received_at", "lead_name", "company", "city", "products", "quantity", "buyer_type", "delivery_city", "timeline", "lead_temperature", "next_step"];
+  const rows = (json.leads || []).filter((l) => l.source !== CANVAS_SOURCE).slice(0, 8);
+  return { configured: true, leads: rows.map((l) => Object.fromEntries(SHOW.map((k) => [k, l[k] ?? ""]))) };
 }
 
 // ---------------- Canvas: build an agent from a filled-in agent canvas ----------------
@@ -195,7 +209,7 @@ async function saveCanvasContact(body, c, agentId) {
   if (!url || body.consent !== true) return false;
   const lead = { lead_name: txt(body.contactName, 80), phone: txt(body.contactPhone, 20), email: txt(body.contactEmail, 120) };
   if (!lead.lead_name && !lead.phone && !lead.email) return false;
-  const row = { ...lead, company: c.business, notes: `${c.call} | agent ${agentId}`, enquiry_source: "Goa workshop, 4 Dec", source: CANVAS_SOURCE };
+  const row = { ...lead, company: c.business, notes: `${c.call} | agent ${agentId}`, enquiry_source: (process.env.EVENT_NAME || "Workshop canvas").slice(0, 80), source: CANVAS_SOURCE };
   try { await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(row), redirect: "follow" }); return true; }
   catch { return false; }
 }
@@ -203,7 +217,7 @@ async function saveCanvasContact(body, c, agentId) {
 export async function createCanvasAgent(body) {
   const code = (process.env.CANVAS_CODE || "").trim();
   if (!code) throw Object.assign(new Error("The canvas builder is switched off."), { status: 403 });
-  if (txt(body.code, 40).toLowerCase() !== code.toLowerCase()) throw Object.assign(new Error("That event code is not right. It is on the slide."), { status: 403 });
+  if (txt(body.code, 40).toLowerCase() !== code.toLowerCase()) throw Object.assign(new Error("That event code is not right."), { status: 403 });
   const c = parseCanvas(body);
   const created = await call("/agent", { method: "POST", body: JSON.stringify({ name: ("Canvas - " + c.business.replace(/[^A-Za-z0-9 .,()\-]/g, " ")).replace(/\s+/g, " ").trim().slice(0, 60), description: "Built from the workshop agent canvas", workflowType: "single_prompt" }) });
   const id = typeof created.data === "string" ? created.data : created.data?._id;

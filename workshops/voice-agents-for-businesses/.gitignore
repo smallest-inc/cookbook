@@ -8,3 +8,4 @@ node_modules/
 __pycache__/
 .DS_Store
 agents/*.lock.json
+.agent.json

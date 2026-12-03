@@ -11,6 +11,7 @@ Usage:
   pip install -r requirements.txt
   export SMALLEST_API_KEY=sk_...
   export PUBLIC_URL=https://<your-ngrok-subdomain>.ngrok-free.app   # where server.py is reachable
+  export TOOL_SECRET=...   # same value as for server.py; sent as X-Tool-Secret on every save_lead call
   python create_agent.py
 """
 import json
@@ -64,6 +65,9 @@ def build_prompt(b):
 
 def main():
     b = json.loads((HERE / "business.json").read_text())
+    tool_secret = os.environ.get("TOOL_SECRET", "")
+    if len(tool_secret) < 16:
+        sys.exit("Set TOOL_SECRET to a long random string (the same value server.py uses), for example: export TOOL_SECRET=$(openssl rand -hex 16)")
     public_url = os.environ.get("PUBLIC_URL", "").rstrip("/")
     if not public_url:
         sys.exit("Set PUBLIC_URL to where server.py is reachable (for example an ngrok https URL).")
@@ -91,7 +95,7 @@ def main():
         "url": f"{public_url}/tools/save-lead",
         "method": "POST",
         "timeout": 10000,
-        "headers": {"Content-Type": "application/json"},
+        "headers": {"Content-Type": "application/json", "X-Tool-Secret": tool_secret},
         "responseVariables": [{"variableName": "save_status", "jsonPath": "status"}],
         "llmParameters": [
             {"name": n, "type": "text", "required": True, "description": d} for n, d in [

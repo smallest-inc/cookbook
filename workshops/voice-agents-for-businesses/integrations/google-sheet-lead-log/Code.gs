@@ -10,7 +10,8 @@
  *     Execute as: Me. Who has access: Anyone.
  *  3. Copy the web app URL (ends in /exec). Paste it as the tool URL in the agent
  *     (Tools > log_lead > URL), or export LEAD_WEBHOOK_URL=<url> before scripts/build_agents.py.
- *  4. Optional: set SHARED_SECRET below and add ?key=<secret> to the URL.
+ *  4. Recommended: set SHARED_SECRET below and add ?key=<secret> to the URL everywhere you use it.
+ *     Without it, anyone who has the /exec URL can add rows and read the latest leads.
  */
 const SHEET_NAME = 'Leads';
 const SHARED_SECRET = ''; // leave empty to accept all requests
@@ -32,7 +33,7 @@ function doPost(e) {
     return json_({ status: 'bad_json' });
   }
   const sheet = sheet_();
-  const row = COLUMNS.map(c => c === 'received_at' ? new Date() : (body[c] || ''));
+  const row = COLUMNS.map(c => c === 'received_at' ? new Date() : safe_(body[c]));
   sheet.appendRow(row);
   colour_(sheet, sheet.getLastRow(), String(body.lead_temperature || ''));
   return json_({ status: 'logged', row: sheet.getLastRow() });
@@ -40,7 +41,10 @@ function doPost(e) {
 
 // Lets the demo web app read the latest leads (GET .../exec?limit=10).
 function doGet(e) {
-  const limit = Math.min(Number((e.parameter && e.parameter.limit) || 10), 50);
+  if (SHARED_SECRET && (!e.parameter || e.parameter.key !== SHARED_SECRET)) {
+    return json_({ status: 'unauthorised' });
+  }
+  const limit = Math.min(Math.max(1, Math.floor(Number(e.parameter && e.parameter.limit)) || 10), 50);
   const sheet = sheet_();
   const last = sheet.getLastRow();
   if (last < 2) return json_({ status: 'ok', leads: [] });
@@ -48,6 +52,13 @@ function doGet(e) {
   const values = sheet.getRange(start, 1, last - start + 1, COLUMNS.length).getValues();
   const leads = values.reverse().map(r => Object.fromEntries(COLUMNS.map((c, i) => [c, r[i]])));
   return json_({ status: 'ok', leads });
+}
+
+// Text that starts with = + - or @ would run as a formula in Sheets, so store it as plain text.
+function safe_(v) {
+  if (v === undefined || v === null) return '';
+  const s = String(v);
+  return /^[=+\-@]/.test(s) ? "'" + s : s;
 }
 
 function sheet_() {
