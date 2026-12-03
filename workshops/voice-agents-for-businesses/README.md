@@ -37,7 +37,7 @@ voice-agents-for-businesses/
 ├── integrations/           # Google Sheet lead log (Apps Script)
 ├── scripts/                # build_kb.py, build_agents.py
 ├── developer/              # lead qualifier with the Python SDK
-└── assets/                 # pronunciation before and after audio
+└── slides/                 # the workshop deck (PDF)
 ```
 
 ## Get a phone number
@@ -91,7 +91,7 @@ npm start                    # http://localhost:3000
 
 Or deploy it to Vercel with the same environment variables. The API key stays on the server; the browser gets a short-lived, single-use call token.
 
-- `DEMO_PIN` protects phone calls, the "latest call" replay and the Lead sheet tab. On Vercel they are refused until it is set. Open the page once with `?pin=<your PIN>`. Results of a phone call started from the page show without the PIN (the page holds a signed call ID); results of browser calls are looked up as the latest call, so they need the PIN.
+- `DEMO_PIN` protects phone calls, the "latest call" replay and the Lead sheet tab. On Vercel they are refused until it is set. Open the page once with `?pin=<your PIN>`. Results of a call started from the page show without the PIN, using the signed call ID the server returns. If no call ID comes back (some browser calls), the page looks up the latest call, which needs the PIN.
 - `LEAD_SHEET_URL` is the same Apps Script URL as `LEAD_WEBHOOK_URL` above. The script refuses requests until you set `SHARED_SECRET` in it; add `?key=<secret>` to every copy of the URL.
 - The canvas builder is off unless `CANVAS_CODE` is set. It creates agents in your account, so switch it off after your event.
 - Event-specific text lives in `demo-app/index.html` (the header line), `demo-app/usecases.js` (the business cards) and `demo-app/canvas.html` (the consent line). Change it for your own event.
