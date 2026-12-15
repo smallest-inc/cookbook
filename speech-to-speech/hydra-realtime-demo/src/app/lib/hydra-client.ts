@@ -5,13 +5,13 @@
  * the JSON.parse/stringify dance and dispatches typed events to listeners.
  *
  * Connection target (production):
- *   wss://api.smallest.ai/waves/v1/s2s?model=hydra&api_key=<KEY>
+ *   wss://api.smallest.ai/waves/v1/s2s?model=hydra-v1.1&api_key=<KEY>
  */
 
 import type { ClientEvent, ServerEvent } from "@/app/types";
 
 export const DEFAULT_HYDRA_WS_URL =
-  "wss://api.smallest.ai/waves/v1/s2s?model=hydra";
+  "wss://api.smallest.ai/waves/v1/s2s?model=hydra-v1.1";
 
 export type HydraStatus =
   | "idle"
@@ -96,7 +96,7 @@ export class HydraClient {
       u.searchParams.set("api_key", this.opts.apiKey);
     }
     if (!u.searchParams.get("model")) {
-      u.searchParams.set("model", "hydra");
+      u.searchParams.set("model", "hydra-v1.1");
     }
     return u.toString();
   }

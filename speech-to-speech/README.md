@@ -5,7 +5,7 @@ Full-duplex voice conversations with [Hydra](https://docs.smallest.ai/models/spe
 ## Endpoint
 
 ```
-wss://api.smallest.ai/waves/v1/s2s?model=hydra&api_key=<SMALLEST_API_KEY>
+wss://api.smallest.ai/waves/v1/s2s?model=hydra-v1.1&api_key=<SMALLEST_API_KEY>
 ```
 
 Every frame is JSON, discriminated by `type` (`session.*`, `input_audio_buffer.*`, `response.*`, `conversation.item.*`, `error`). Audio travels as base64 PCM16 at 16 kHz. See the [Hydra realtime guide](https://docs.smallest.ai/models/speech-to-speech/overview) for the full event reference.
