@@ -54,7 +54,7 @@ Input must be a 16-bit PCM WAV. Any sample rate and channel count works; the scr
    }
    ```
 
-   Wait for `session.configured` before sending audio. Valid voices include `aria`, `maya`, `marin`, `sterling`, `kai` and `zoe`.
+   Wait for `session.configured` before sending audio. Valid voices include `aria`, `maya`, `elena`, `leo`, `kai` and `zoe`.
 
 4. Stream the file's PCM16 as `{"type": "input_audio_buffer.append", "audio": "<base64>"}` chunks of 100 ms, paced at real time, followed by about 1.2 s of silence chunks so the server-side VAD detects end of speech and closes the turn.
 

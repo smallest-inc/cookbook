@@ -64,7 +64,7 @@ export const AGENT_PRESETS: AgentPreset[] = [
     tagline: "A banking concierge that handles balances, transfers, and cards.",
     emoji: "🏦",
     category: "Demos",
-    voice: "sterling",
+    voice: "leo",
     instructions:
       `You are a NovaBank phone concierge. Help the customer with balances, ` +
       `recent transactions, transfers between checking and savings, blocking ` +
