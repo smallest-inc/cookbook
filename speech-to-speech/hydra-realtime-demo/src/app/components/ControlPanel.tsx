@@ -5,8 +5,8 @@ import { AGENT_PRESETS, findPreset } from "@/app/agents/presets";
 const VOICES = [
   { value: "aria", label: "Aria" },
   { value: "maya", label: "Maya" },
-  { value: "marin", label: "Marin" },
-  { value: "sterling", label: "Sterling" },
+  { value: "elena", label: "Elena" },
+  { value: "leo", label: "Leo" },
   { value: "kai", label: "Kai" },
   { value: "zoe", label: "Zoe" },
 ];

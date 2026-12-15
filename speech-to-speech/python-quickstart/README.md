@@ -32,11 +32,11 @@ Input must be a 16-bit PCM WAV. Any sample rate and channel count works; the scr
 1. Connect to the endpoint with your key in the `Authorization` header:
 
    ```
-   wss://api.smallest.ai/waves/v1/s2s?model=hydra-v1.0
+   wss://api.smallest.ai/waves/v1/s2s?model=hydra-v1.1
    Authorization: Bearer <SMALLEST_API_KEY>
    ```
 
-   `model=hydra` still works but the server warns that it is deprecated, so use `hydra-v1.0`. The endpoint also accepts the key as an `api_key` query parameter, which is the only option in a browser because browsers cannot set WebSocket headers. A URL can end up in logs, so from a server or script prefer the header, and never ship your API key to a browser.
+   `model` is required and must be `hydra-v1.1`. hydra-1.0 (`model=hydra` or `model=hydra-v1.0`) is retired and refused with a `model_deprecated` error. The endpoint also accepts the key as an `api_key` query parameter, which is the only option in a browser because browsers cannot set WebSocket headers. A URL can end up in logs, so from a server or script prefer the header, and never ship your API key to a browser.
 
 2. Wait for the server's `session.created` event. A `session.configure` sent before it is dropped and the session never gets configured.
 
@@ -54,7 +54,7 @@ Input must be a 16-bit PCM WAV. Any sample rate and channel count works; the scr
    }
    ```
 
-   Wait for `session.configured` before sending audio. Valid voices include `aria`, `maya`, `marin`, `sterling`, `kai` and `zoe`.
+   Wait for `session.configured` before sending audio. Valid voices include `aria`, `maya`, `elena`, `leo`, `kai` and `zoe`.
 
 4. Stream the file's PCM16 as `{"type": "input_audio_buffer.append", "audio": "<base64>"}` chunks of 100 ms, paced at real time, followed by about 1.2 s of silence chunks so the server-side VAD detects end of speech and closes the turn.
 

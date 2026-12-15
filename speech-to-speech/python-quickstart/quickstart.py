@@ -33,7 +33,7 @@ load_dotenv()
 # The key goes in the Authorization header, not the URL, so it does not end up
 # in proxy or server access logs. (Browsers cannot set WebSocket headers; see
 # the README for the browser option.)
-WS_URL = "wss://api.smallest.ai/waves/v1/s2s?model=hydra-v1.0"
+WS_URL = "wss://api.smallest.ai/waves/v1/s2s?model=hydra-v1.1"
 
 VOICE = "aria"
 INSTRUCTIONS = "You are a helpful voice assistant. Keep replies short and conversational."

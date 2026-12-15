@@ -24,7 +24,7 @@ Talk to Hydra in your browser, watch every WebSocket frame as it lands, and swit
 Hydra production endpoint:
 
 ```
-wss://api.smallest.ai/waves/v1/s2s?model=hydra&api_key=<SMALLEST_API_KEY>
+wss://api.smallest.ai/waves/v1/s2s?model=hydra-v1.1&api_key=<SMALLEST_API_KEY>
 ```
 
 The demo appends `?api_key=…` itself; paste just the key in the right-hand panel.
